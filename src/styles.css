@@ -180,11 +180,11 @@
 
 @utility card-lift {
   transition: transform 0.35s var(--ease-out-expo), box-shadow 0.35s var(--ease-out-expo);
-}
 
-@utility card-lift:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 20px 40px -18px oklch(0.2 0.02 285 / 0.15);
+  &:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 20px 40px -18px oklch(0.2 0.02 285 / 0.15);
+  }
 }
 
 @utility pill {
@@ -194,10 +194,10 @@
 @utility no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
-}
 
-@utility no-scrollbar::-webkit-scrollbar {
-  display: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @utility fade-up {
