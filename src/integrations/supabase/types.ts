@@ -14,7 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          calibrated_at: string | null
+          created_at: string
+          display_name: string | null
+          id: string
+          study_group: Database["public"]["Enums"]["study_group"]
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          calibrated_at?: string | null
+          created_at?: string
+          display_name?: string | null
+          id: string
+          study_group?: Database["public"]["Enums"]["study_group"]
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          calibrated_at?: string | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          study_group?: Database["public"]["Enums"]["study_group"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +52,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      study_group: "adaptive" | "baseline"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +179,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      study_group: ["adaptive", "baseline"],
+    },
   },
 } as const
