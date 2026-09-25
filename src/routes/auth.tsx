@@ -1,0 +1,78 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Eye } from "lucide-react";
+import { lovable } from "@/integrations/lovable";
+import { supabase } from "@/integrations/supabase/client";
+
+export const Route = createFileRoute("/auth")({
+  head: () => ({
+    meta: [
+      { title: "Sign in — Nexus Adaptive Market" },
+      { name: "description", content: "Sign in or create your Nexus account with Google to try the gaze-adaptive marketplace." },
+      { property: "og:title", content: "Sign in — Nexus Adaptive Market" },
+      { property: "og:description", content: "Sign in or sign up with Google in one click." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: AuthPage,
+});
+
+function AuthPage() {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) navigate({ to: "/shop", replace: true });
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+      if (session) navigate({ to: "/shop", replace: true });
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [navigate]);
+
+  async function handleGoogle() {
+    setError(null);
+    setLoading(true);
+    const result = await lovable.auth.signInWithOAuth("google", {
+      redirect_uri: `${window.location.origin}/auth`,
+    });
+    if (result.error) {
+      setError("Google sign-in didn't complete. Please try again.");
+      setLoading(false);
+      return;
+    }
+    if (result.redirected) return;
+    navigate({ to: "/shop", replace: true });
+  }
+
+  return (
+    <main className="relative grid min-h-screen place-items-center overflow-hidden bg-ink px-4">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_70%_20%,var(--amber-glow),transparent)] opacity-60" />
+      <Link to="/" className="absolute left-6 top-6 inline-flex items-center gap-2 text-sm text-surface/70 hover:text-surface">
+        <ArrowLeft className="h-4 w-4" /> Back
+      </Link>
+      <div className="glass-dark relative w-full max-w-sm rounded-3xl p-8 text-center">
+        <div className="mx-auto mb-6 grid h-12 w-12 place-items-center rounded-2xl bg-surface/10">
+          <Eye className="h-6 w-6 text-surface" />
+        </div>
+        <h1 className="text-3xl font-semibold tracking-tight text-surface">Welcome to Nexus</h1>
+        <p className="mt-2 text-sm text-surface/60">Sign in or create an account — one click, no password.</p>
+        <button
+          onClick={handleGoogle}
+          disabled={loading}
+          className="pill mt-8 flex w-full items-center justify-center gap-3 bg-surface px-5 py-3 text-sm font-semibold text-ink transition hover:opacity-90 disabled:opacity-60"
+        >
+          <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden>
+            <path fill="currentColor" d="M21.35 11.1H12v2.9h5.35c-.23 1.5-1.7 4.4-5.35 4.4-3.22 0-5.85-2.66-5.85-5.95S8.78 6.5 12 6.5c1.83 0 3.06.78 3.76 1.45l2.56-2.47C16.7 3.96 14.56 3 12 3 6.98 3 3 7.03 3 12s3.98 9 9 9c5.2 0 8.64-3.65 8.64-8.8 0-.6-.07-1.05-.29-1.1Z" />
+          </svg>
+          {loading ? "Connecting…" : "Continue with Google"}
+        </button>
+        {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
+        <p className="mt-6 text-xs text-surface/40">New here? Continuing creates your account automatically.</p>
+      </div>
+    </main>
+  );
+}
