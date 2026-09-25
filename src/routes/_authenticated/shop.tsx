@@ -12,7 +12,7 @@ import chargerAsset from "../assets/product-charger.jpg.asset.json";
 import pouchAsset from "../assets/product-pouch.jpg.asset.json";
 import keyboardAsset from "../assets/product-keyboard.jpg.asset.json";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_authenticated/shop")({
   head: () => ({
     meta: [
       { title: "Nexus Market — Premium Tech & Lifestyle Gear" },
