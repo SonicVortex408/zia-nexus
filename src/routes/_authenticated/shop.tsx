@@ -2,15 +2,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Search, ShoppingBag, Star, User, Menu, X, Filter } from "lucide-react";
 import { useState } from "react";
 
-import heroAsset from "../assets/hero-marketplace.jpg.asset.json";
-import headphonesAsset from "../assets/product-headphones.jpg.asset.json";
-import watchAsset from "../assets/product-watch.jpg.asset.json";
-import speakerAsset from "../assets/product-speaker.jpg.asset.json";
-import earbudsAsset from "../assets/product-earbuds.jpg.asset.json";
-import laptopStandAsset from "../assets/product-laptopstand.jpg.asset.json";
-import chargerAsset from "../assets/product-charger.jpg.asset.json";
-import pouchAsset from "../assets/product-pouch.jpg.asset.json";
-import keyboardAsset from "../assets/product-keyboard.jpg.asset.json";
+import heroAsset from "@/assets/hero-marketplace.jpg.asset.json";
+import headphonesAsset from "@/assets/product-headphones.jpg.asset.json";
+import watchAsset from "@/assets/product-watch.jpg.asset.json";
+import speakerAsset from "@/assets/product-speaker.jpg.asset.json";
+import earbudsAsset from "@/assets/product-earbuds.jpg.asset.json";
+import laptopStandAsset from "@/assets/product-laptopstand.jpg.asset.json";
+import chargerAsset from "@/assets/product-charger.jpg.asset.json";
+import pouchAsset from "@/assets/product-pouch.jpg.asset.json";
+import keyboardAsset from "@/assets/product-keyboard.jpg.asset.json";
 
 export const Route = createFileRoute("/_authenticated/shop")({
   head: () => ({
@@ -439,6 +439,8 @@ function MarketplaceHome() {
                 {products.map((product, index) => (
                   <article
                     key={product.id}
+                    data-aoi-type="product-card"
+                    data-aoi-id={product.id}
                     className="group relative flex flex-col rounded-2xl bg-surface-elevated p-3 ring-1 ring-border card-lift cursor-pointer fade-up"
                     style={{ animationDelay: `${index * 60}ms` }}
                   >
