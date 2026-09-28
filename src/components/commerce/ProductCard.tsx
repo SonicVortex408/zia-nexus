@@ -1,0 +1,94 @@
+import { Link } from "@tanstack/react-router";
+import { Star } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { useAdaptiveState } from "@/hooks/useAdaptiveState";
+import { badgeClasses, badgeTone, primaryBadge, productImage, stockLabel, type Product } from "@/lib/catalog";
+import { store } from "@/lib/store";
+
+/** The single product card used on shop, category, search, related items and wishlist. */
+export function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
+  const ref = useRef<HTMLElement>(null);
+  const lastRect = useRef<DOMRect | null>(null);
+  // LOGIC-SEAM: Decision gate — the card never owns adaptive state; it only reads useAdaptiveState().
+  const adaptive = useAdaptiveState(product.id);
+  const expanded = adaptive === "expanded";
+  const detailsId = `product-details-${product.id}`;
+  const badge = primaryBadge(product);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV || !ref.current) return;
+    const el = ref.current;
+    if (el.dataset.aoiType !== "product-card" || !el.dataset.aoiId) console.warn("[AOI] product card missing data-aoi-type/data-aoi-id", product.id);
+    if (!el.querySelector('[data-aoi-type="product-details"]')) console.warn("[AOI] product card missing product-details region", product.id);
+  }, [product.id]);
+
+  useLayoutEffect(() => {
+    if (!import.meta.env.DEV || !ref.current) return;
+    const r = ref.current.getBoundingClientRect();
+    const prev = lastRect.current;
+    if (prev && (Math.abs(prev.width - r.width) > 0.5 || Math.abs(prev.height - r.height) > 0.5)) {
+      console.warn("[AOI] card bounding box changed when details toggled", product.id, { before: prev, after: r });
+    }
+    lastRect.current = r;
+  }, [expanded, product.id]);
+
+  return (
+    <article
+      ref={ref}
+      data-aoi-type="product-card"
+      data-aoi-id={product.id}
+      data-adaptive-state={adaptive}
+      className="group relative flex flex-col rounded-2xl bg-surface-elevated p-3 ring-1 ring-border card-lift fade-up focus-within:ring-2 focus-within:ring-brand"
+      style={{ animationDelay: `${Math.min(index, 12) * 60}ms` }}
+    >
+      <div className="relative mb-4 aspect-square overflow-hidden rounded-xl bg-muted">
+        <img src={productImage(product)} alt={product.name} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" width={600} height={600} />
+        {badge && <span className={`absolute left-3 top-3 rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wider ${badgeClasses[badgeTone(product)]}`}>{badge}</span>}
+        {/* Adaptive details: overlaid inside the fixed image box so expanding never shifts layout. */}
+        <div
+          id={detailsId}
+          role="region"
+          data-aoi-type="product-details"
+          data-aoi-id={product.id}
+          aria-label={`${product.name} details`}
+          aria-hidden={!expanded}
+          data-state={expanded ? "open" : "closed"}
+          className={`absolute inset-x-3 top-12 rounded-xl bg-surface-elevated/95 p-3 text-xs text-ink-muted ring-1 ring-border backdrop-blur transition-opacity duration-300 ${expanded ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        >
+          {/* LOGIC-SEAM: GSAP morphing — animate this overlay (overwrite: "auto") instead of the CSS opacity transition. */}
+          <p>{product.shortDescription}</p>
+          <dl className="mt-2 grid grid-cols-2 gap-1">{Object.entries(product.specs).slice(0, 2).map(([k, v]) => <div key={k}><dt className="font-semibold text-ink">{k}</dt><dd>{v}</dd></div>)}</dl>
+        </div>
+        <Button
+          onClick={() => { store.add(product.id); toast.success(`${product.name} added to cart`); }}
+          aria-label={`Quick add ${product.name} to cart`}
+          className="absolute bottom-3 left-3 right-3 h-10 translate-y-3 rounded-full bg-ink text-xs text-primary-foreground opacity-0 transition-all duration-300 focus:translate-y-0 focus:opacity-100 group-hover:translate-y-0 group-hover:opacity-100"
+        >
+          Quick Add
+        </Button>
+      </div>
+
+      <div className="flex flex-1 flex-col justify-between px-1">
+        <div>
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="font-display text-[15px] font-semibold leading-snug text-ink">
+              <Link to="/product/$id" params={{ id: product.id }} className="hover:underline focus:outline-none" aria-describedby={expanded ? detailsId : undefined}>{product.name}</Link>
+            </h3>
+            <span className="shrink-0 text-sm font-semibold text-ink">${product.price}</span>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">{product.colorway}</p>
+        </div>
+        <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
+          <div className="flex items-center gap-1">
+            <Star className="h-3.5 w-3.5 fill-rating text-rating" />
+            <span className="text-xs font-semibold text-ink">{product.rating}</span>
+            <span className="text-xs text-muted-foreground">({product.reviewCount})</span>
+          </div>
+          <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{stockLabel(product)}</span>
+        </div>
+      </div>
+    </article>
+  );
+}

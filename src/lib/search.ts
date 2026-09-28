@@ -87,7 +87,7 @@ export function highlight(text: string, q: string): [string, boolean][] {
   const words = parseQuery(q).text.split(/\s+/).filter((w) => w.length >= 2).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   if (!words.length) return [[text, false]];
   const re = new RegExp(`(${words.join("|")})`, "gi");
-  return text.split(re).filter(Boolean).map((part) => [part, re.test(part) && (re.lastIndex = 0, true)] as [string, boolean]).map(([part]) => [part, words.some((w) => new RegExp(`^${w}$`, "i").test(part))]);
+  return text.split(re).filter(Boolean).map((part): [string, boolean] => [part, words.some((w) => new RegExp(`^${w}$`, "i").test(part))]);
 }
 
 const RECENT_KEY = "nexus.search.recent.v1";
