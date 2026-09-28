@@ -1,4 +1,5 @@
 /** Browser-local research session state (participant, tasks, SUS). */
+import { studyTaskTargets } from "@/data/catalog";
 const KEY = "nexus.study.v1";
 
 export interface StudySession {
@@ -18,15 +19,13 @@ export function writeStudy(patch: Partial<StudySession>) {
   localStorage.setItem(KEY, JSON.stringify(next));
   return next;
 }
+/** Withdrawal: clears local telemetry, study session state, study mode and search history. */
 export function clearLocalResearchData() {
-  ["nexus.study.v1", "nexus.telemetry.v1"].forEach((k) => localStorage.removeItem(k));
+  ["nexus.study.v1", "nexus.telemetry.v1", "nexus.search.recent.v1"].forEach((k) => localStorage.removeItem(k));
+  try { sessionStorage.removeItem("nexus.studyMode.v1"); } catch { /* ignore */ }
 }
 
-export const studyTasks = [
-  { id: "t1", title: "Find a laptop stand under $100", hint: "Use the shop to locate it and open its product page." },
-  { id: "t2", title: "Compare two headphones or earbuds", hint: "Open both product pages and decide which you'd buy." },
-  { id: "t3", title: "Add a wireless charger to your cart", hint: "Then open the cart to confirm." },
-];
+export const studyTasks = Object.entries(studyTaskTargets).map(([id, t]) => ({ id, title: t.title, hint: t.hint }));
 
 /** SUS score (0–100) from ten 1–5 answers. */
 export function susScore(answers: number[]) {
