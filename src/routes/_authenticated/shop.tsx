@@ -1,18 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Search, ShoppingBag, Star, User, Menu, X, Filter, Crosshair } from "lucide-react";
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import heroAsset from "@/assets/hero-marketplace.jpg.asset.json";
+import { badgeClasses, categories, priceRanges, products } from "@/lib/catalog";
+import { cartCount as selectCartCount, store, useStore } from "@/lib/store";
+import { useAdaptiveState } from "@/hooks/useAdaptiveState";
 import { AccountBar } from "@/components/AccountBar";
 import { Button } from "@/components/ui/button";
 
-import heroAsset from "@/assets/hero-marketplace.jpg.asset.json";
-import headphonesAsset from "@/assets/product-headphones.jpg.asset.json";
-import watchAsset from "@/assets/product-watch.jpg.asset.json";
-import speakerAsset from "@/assets/product-speaker.jpg.asset.json";
-import earbudsAsset from "@/assets/product-earbuds.jpg.asset.json";
-import laptopStandAsset from "@/assets/product-laptopstand.jpg.asset.json";
-import chargerAsset from "@/assets/product-charger.jpg.asset.json";
-import pouchAsset from "@/assets/product-pouch.jpg.asset.json";
-import keyboardAsset from "@/assets/product-keyboard.jpg.asset.json";
 
 export const Route = createFileRoute("/_authenticated/shop")({
   head: () => ({
@@ -27,130 +23,6 @@ export const Route = createFileRoute("/_authenticated/shop")({
   component: MarketplaceHome,
 });
 
-const categories = [
-  "All Products",
-  "Audio",
-  "Wearables",
-  "Workspace",
-  "Accessories",
-  "New Arrivals",
-];
-
-const priceRanges = ["Under $50", "$50 — $150", "$150 — $300", "$300+"];
-
-const products = [
-  {
-    id: 1,
-    name: "Aero ANC Headphones",
-    variant: "Midnight Black",
-    price: 249,
-    rating: 4.9,
-    reviews: 124,
-    badge: "Top Rated",
-    badgeTone: "brand" as const,
-    category: "Audio",
-    stock: "In stock",
-    image: headphonesAsset.url,
-  },
-  {
-    id: 2,
-    name: "Chrono One Smartwatch",
-    variant: "Obsidian Titanium",
-    price: 399,
-    rating: 4.8,
-    reviews: 89,
-    badge: "New",
-    badgeTone: "success" as const,
-    category: "Wearables",
-    stock: "Low stock",
-    image: watchAsset.url,
-  },
-  {
-    id: 3,
-    name: "Pulse Portable Speaker",
-    variant: "Graphite",
-    price: 129,
-    rating: 4.7,
-    reviews: 215,
-    badge: "Best Seller",
-    badgeTone: "brand" as const,
-    category: "Audio",
-    stock: "In stock",
-    image: speakerAsset.url,
-  },
-  {
-    id: 4,
-    name: "Nova True Wireless Earbuds",
-    variant: "Stealth Black",
-    price: 179,
-    rating: 4.6,
-    reviews: 156,
-    badge: "Limited",
-    badgeTone: "warning" as const,
-    category: "Audio",
-    stock: "12 left",
-    image: earbudsAsset.url,
-  },
-  {
-    id: 5,
-    name: "Elevate Laptop Stand",
-    variant: "Matte Aluminum",
-    price: 89,
-    rating: 4.8,
-    reviews: 342,
-    badge: "Ergonomic",
-    badgeTone: "neutral" as const,
-    category: "Workspace",
-    stock: "In stock",
-    image: laptopStandAsset.url,
-  },
-  {
-    id: 6,
-    name: "Orbit Wireless Charger",
-    variant: "LED Ring",
-    price: 49,
-    rating: 4.5,
-    reviews: 98,
-    badge: "Under $50",
-    badgeTone: "neutral" as const,
-    category: "Accessories",
-    stock: "In stock",
-    image: chargerAsset.url,
-  },
-  {
-    id: 7,
-    name: "Transit Tech Pouch",
-    variant: "Geometric Leather",
-    price: 65,
-    rating: 4.7,
-    reviews: 76,
-    badge: "Essentials",
-    badgeTone: "neutral" as const,
-    category: "Accessories",
-    stock: "Ships free",
-    image: pouchAsset.url,
-  },
-  {
-    id: 8,
-    name: "Flux Mechanical Keyboard",
-    variant: "Compact 75%",
-    price: 199,
-    rating: 4.9,
-    reviews: 201,
-    badge: "Gamer Pick",
-    badgeTone: "brand" as const,
-    category: "Workspace",
-    stock: "In stock",
-    image: keyboardAsset.url,
-  },
-];
-
-const badgeClasses = {
-  brand: "bg-brand/10 text-brand",
-  success: "bg-success/10 text-success",
-  warning: "bg-rating/10 text-rating",
-  neutral: "bg-muted text-muted-foreground",
-};
 
 function MarketplaceHome() {
   const [activeCategory, setActiveCategory] = useState("All Products");
@@ -160,7 +32,7 @@ function MarketplaceHome() {
   const [priceFilters, setPriceFilters] = useState<string[]>([]);
   const [ratingFilter, setRatingFilter] = useState(0);
   const [sort, setSort] = useState("Featured");
-  const [cartCount, setCartCount] = useState(0);
+  const cartCount = useStore(selectCartCount);
 
   const visibleProducts = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -195,8 +67,10 @@ function MarketplaceHome() {
       <div className="hidden sm:block border-b border-border bg-surface-elevated">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between px-6 py-2 text-[11px] font-medium tracking-wide text-muted-foreground">
           <div className="flex items-center gap-6">
-            <span className="hover:text-foreground cursor-pointer transition-colors">Store locator</span>
-            <span className="hover:text-foreground cursor-pointer transition-colors">Help</span>
+            <Link to="/stores" className="hover:text-foreground transition-colors">Store locator</Link>
+            <Link to="/help" className="hover:text-foreground transition-colors">Help</Link>
+            <Link to="/track-order" className="hover:text-foreground transition-colors">Track order</Link>
+            <Link to="/consent" className="hover:text-foreground transition-colors">Join the study</Link>
           </div>
           <div className="flex items-center gap-2">
             <AccountBar />
@@ -213,19 +87,19 @@ function MarketplaceHome() {
       {/* Primary nav */}
       <nav className="sticky top-0 z-50 border-b border-border bg-surface-elevated/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-6 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2 flex-none">
+          <Link to="/shop" aria-label="NEXUS shop home" className="flex items-center gap-2 flex-none">
             <div className="grid h-8 w-8 place-items-center rounded-lg bg-ink text-primary-foreground">
               <span className="font-display text-sm font-bold">N</span>
             </div>
             <span className="font-display text-xl font-bold tracking-tight text-ink">NEXUS</span>
-          </div>
+          </Link>
 
           <div className="hidden lg:flex items-center gap-8 text-sm font-medium text-ink-muted">
-            <a href="#" className="hover:text-ink transition-colors">New Arrivals</a>
-            <a href="#" className="hover:text-ink transition-colors">Audio</a>
-            <a href="#" className="hover:text-ink transition-colors">Wearables</a>
-            <a href="#" className="hover:text-ink transition-colors">Workspace</a>
-            <a href="#" className="hover:text-ink transition-colors">Accessories</a>
+            <Link to="/category/$slug" params={{ slug: "new-arrivals" }} className="hover:text-ink transition-colors">New Arrivals</Link>
+            <Link to="/category/$slug" params={{ slug: "audio" }} className="hover:text-ink transition-colors">Audio</Link>
+            <Link to="/category/$slug" params={{ slug: "wearables" }} className="hover:text-ink transition-colors">Wearables</Link>
+            <Link to="/category/$slug" params={{ slug: "workspace" }} className="hover:text-ink transition-colors">Workspace</Link>
+            <Link to="/category/$slug" params={{ slug: "accessories" }} className="hover:text-ink transition-colors">Accessories</Link>
           </div>
 
           <div className="flex flex-1 items-center justify-end gap-4">
@@ -242,23 +116,25 @@ function MarketplaceHome() {
                 className="h-10 w-full rounded-full bg-surface pl-10 pr-4 text-sm text-ink ring-1 ring-border placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/40 transition-all"
               />
             </div>
-            <Button variant="ghost" size="sm" className="hidden rounded-full text-ink-muted shadow-none hover:text-ink sm:flex">
-              <User className="h-5 w-5" />
-              <span className="hidden xl:inline">Account</span>
+            <Button asChild variant="ghost" size="sm" className="hidden rounded-full text-ink-muted shadow-none hover:text-ink sm:flex">
+              <Link to="/account" aria-label="Account"><User className="h-5 w-5" />
+              <span className="hidden xl:inline">Account</span></Link>
             </Button>
-            <Button className="relative flex rounded-full bg-ink px-4 text-primary-foreground hover:bg-ink/85" aria-label={`Cart with ${cartCount} items`}>
+            <Button asChild className="relative flex rounded-full bg-ink px-4 text-primary-foreground hover:bg-ink/85">
+              <Link to="/cart" aria-label={`Cart with ${cartCount} items`}>
               <ShoppingBag className="h-4 w-4" />
               <span className="hidden sm:inline">Cart</span>
               <span className="absolute -top-1.5 -right-1.5 grid h-5 w-5 place-items-center rounded-full bg-brand text-[10px] font-bold text-white ring-2 ring-surface-elevated">
                 {cartCount}
               </span>
+              </Link>
             </Button>
             <Button
               variant="ghost"
               size="icon"
               className="text-ink-muted hover:text-ink lg:hidden"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label="Toggle menu"
+              aria-label="Toggle menu" aria-expanded={mobileMenuOpen}
             >
               {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </Button>
@@ -269,11 +145,11 @@ function MarketplaceHome() {
         {mobileMenuOpen && (
           <div className="lg:hidden border-t border-border bg-surface-elevated px-4 py-4">
             <div className="flex flex-col gap-2 text-sm font-medium text-ink-muted">
-              <a href="#" className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">New Arrivals</a>
-              <a href="#" className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">Audio</a>
-              <a href="#" className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">Wearables</a>
-              <a href="#" className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">Workspace</a>
-              <a href="#" className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">Accessories</a>
+              <Link to="/category/$slug" params={{ slug: "new-arrivals" }} className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">New Arrivals</Link>
+              <Link to="/category/$slug" params={{ slug: "audio" }} className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">Audio</Link>
+              <Link to="/category/$slug" params={{ slug: "wearables" }} className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">Wearables</Link>
+              <Link to="/category/$slug" params={{ slug: "workspace" }} className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">Workspace</Link>
+              <Link to="/category/$slug" params={{ slug: "accessories" }} className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">Accessories</Link>
             </div>
             <div className="mt-4 sm:hidden">
               <div className="relative">
@@ -300,6 +176,7 @@ function MarketplaceHome() {
               <button
                 key={category}
                 onClick={() => setActiveCategory(category)}
+                aria-pressed={activeCategory === category}
                 className={`min-h-11 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
                   activeCategory === category
                     ? "bg-ink text-primary-foreground"
@@ -328,12 +205,12 @@ function MarketplaceHome() {
                 A fluid marketplace of premium tech, workspace tools, and everyday essentials engineered for modern life.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <button className="rounded-full bg-ink px-7 py-3 text-sm font-semibold text-primary-foreground transition-transform hover:scale-[0.98]">
+                <a href="#catalog" className="rounded-full bg-ink px-7 py-3 text-sm font-semibold text-primary-foreground transition-transform hover:scale-[0.98]">
                   Shop Now
-                </button>
-                <button className="rounded-full border border-border bg-surface-elevated px-7 py-3 text-sm font-semibold text-ink transition-colors hover:bg-muted">
+                </a>
+                <Link to="/category/$slug" params={{ slug: "new-arrivals" }} className="rounded-full border border-border bg-surface-elevated px-7 py-3 text-sm font-semibold text-ink transition-colors hover:bg-muted">
                   Explore Collections
-                </button>
+                </Link>
               </div>
             </div>
             <div className="order-1 lg:order-2 fade-up [animation-delay:100ms]">
@@ -351,7 +228,7 @@ function MarketplaceHome() {
         </section>
 
         {/* Catalog section */}
-        <section className="mx-auto max-w-[1600px] px-4 py-12 sm:px-6 lg:py-16">
+        <section id="catalog" className="mx-auto max-w-[1600px] scroll-mt-28 px-4 py-12 sm:px-6 lg:py-16">
           <div className="flex flex-col gap-10 lg:flex-row">
             {/* Desktop sidebar */}
             <aside className="hidden lg:block w-60 shrink-0">
@@ -365,6 +242,7 @@ function MarketplaceHome() {
                       <button
                         key={category}
                         onClick={() => setActiveCategory(category)}
+                        aria-pressed={activeCategory === category}
                         className={`rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
                           activeCategory === category
                             ? "bg-ink text-primary-foreground"
@@ -442,6 +320,7 @@ function MarketplaceHome() {
               </div>
               <button
                 onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
+                aria-expanded={mobileFiltersOpen}
                 className="flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold text-ink"
               >
                 <Filter className="h-4 w-4" />
@@ -498,66 +377,14 @@ function MarketplaceHome() {
 
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                 {visibleProducts.map((product, index) => (
-                  <article
-                    key={product.id}
-                    data-aoi-type="product-card"
-                    data-aoi-id={product.id}
-                    className="group relative flex flex-col rounded-2xl bg-surface-elevated p-3 ring-1 ring-border card-lift fade-up focus-within:ring-2 focus-within:ring-brand"
-                    style={{ animationDelay: `${index * 60}ms` }}
-                  >
-                    <div className="relative mb-4 aspect-square overflow-hidden rounded-xl bg-muted">
-                      <img
-                        src={product.image}
-                        alt={product.name}
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                        loading="lazy"
-                        width={600}
-                        height={600}
-                      />
-                      <span
-                        className={`absolute left-3 top-3 rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wider ${
-                          badgeClasses[product.badgeTone]
-                        }`}
-                      >
-                        {product.badge}
-                      </span>
-                      <Button onClick={() => setCartCount((count) => count + 1)} className="absolute bottom-3 left-3 right-3 h-10 translate-y-3 rounded-full bg-ink text-xs text-primary-foreground opacity-0 transition-all duration-300 focus:translate-y-0 focus:opacity-100 group-hover:translate-y-0 group-hover:opacity-100">
-                        Quick Add
-                      </Button>
-                    </div>
-
-                    <div className="flex flex-1 flex-col justify-between px-1">
-                      <div>
-                        <div className="flex items-start justify-between gap-3">
-                          <h3 className="font-display text-[15px] font-semibold leading-snug text-ink">
-                            {product.name}
-                          </h3>
-                          <span className="shrink-0 text-sm font-semibold text-ink">
-                            ${product.price}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">{product.variant}</p>
-                      </div>
-
-                      <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
-                        <div className="flex items-center gap-1">
-                          <Star className="h-3.5 w-3.5 fill-rating text-rating" />
-                          <span className="text-xs font-semibold text-ink">{product.rating}</span>
-                          <span className="text-xs text-muted-foreground">({product.reviews})</span>
-                        </div>
-                        <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                          {product.stock}
-                        </span>
-                      </div>
-                    </div>
-                  </article>
+                  <ProductCard key={product.id} product={product} index={index} />
                 ))}
               </div>
 
               <div className="mt-12 flex justify-center">
-                <button className="rounded-full border border-border bg-surface-elevated px-8 py-3 text-sm font-semibold text-ink transition-colors hover:bg-muted">
-                  Load More Products
-                </button>
+                <Link to="/search" search={{ q: "" }} className="rounded-full border border-border bg-surface-elevated px-8 py-3 text-sm font-semibold text-ink transition-colors hover:bg-muted">
+                  Browse All Products
+                </Link>
               </div>
             </div>
           </div>
@@ -600,30 +427,30 @@ function MarketplaceHome() {
             </div>
             <div className="flex flex-col gap-3">
               <h4 className="text-xs font-semibold uppercase tracking-widest text-ink">Shop</h4>
-              <a href="#" className="text-sm text-muted-foreground hover:text-ink transition-colors">New Arrivals</a>
-              <a href="#" className="text-sm text-muted-foreground hover:text-ink transition-colors">Audio</a>
-              <a href="#" className="text-sm text-muted-foreground hover:text-ink transition-colors">Workspace</a>
-              <a href="#" className="text-sm text-muted-foreground hover:text-ink transition-colors">Accessories</a>
+              <Link to="/category/$slug" params={{ slug: "new-arrivals" }} className="text-sm text-muted-foreground hover:text-ink transition-colors">New Arrivals</Link>
+              <Link to="/category/$slug" params={{ slug: "audio" }} className="text-sm text-muted-foreground hover:text-ink transition-colors">Audio</Link>
+              <Link to="/category/$slug" params={{ slug: "workspace" }} className="text-sm text-muted-foreground hover:text-ink transition-colors">Workspace</Link>
+              <Link to="/category/$slug" params={{ slug: "accessories" }} className="text-sm text-muted-foreground hover:text-ink transition-colors">Accessories</Link>
             </div>
             <div className="flex flex-col gap-3">
               <h4 className="text-xs font-semibold uppercase tracking-widest text-ink">Support</h4>
-              <a href="#" className="text-sm text-muted-foreground hover:text-ink transition-colors">Shipping</a>
-              <a href="#" className="text-sm text-muted-foreground hover:text-ink transition-colors">Returns</a>
-              <a href="#" className="text-sm text-muted-foreground hover:text-ink transition-colors">FAQ</a>
-              <a href="#" className="text-sm text-muted-foreground hover:text-ink transition-colors">Contact</a>
+              <Link to="/shipping" className="text-sm text-muted-foreground hover:text-ink transition-colors">Shipping</Link>
+              <Link to="/shipping" className="text-sm text-muted-foreground hover:text-ink transition-colors">Returns</Link>
+              <Link to="/help" className="text-sm text-muted-foreground hover:text-ink transition-colors">FAQ</Link>
+              <Link to="/contact" className="text-sm text-muted-foreground hover:text-ink transition-colors">Contact</Link>
             </div>
             <div className="flex flex-col gap-3">
               <h4 className="text-xs font-semibold uppercase tracking-widest text-ink">Company</h4>
-              <a href="#" className="text-sm text-muted-foreground hover:text-ink transition-colors">About</a>
-              <a href="#" className="text-sm text-muted-foreground hover:text-ink transition-colors">Careers</a>
-              <a href="#" className="text-sm text-muted-foreground hover:text-ink transition-colors">Journal</a>
-              <a href="#" className="text-sm text-muted-foreground hover:text-ink transition-colors">Press</a>
+              <Link to="/about" className="text-sm text-muted-foreground hover:text-ink transition-colors">About</Link>
+              <Link to="/careers" className="text-sm text-muted-foreground hover:text-ink transition-colors">Careers</Link>
+              <Link to="/journal" className="text-sm text-muted-foreground hover:text-ink transition-colors">Journal</Link>
+              <Link to="/press" className="text-sm text-muted-foreground hover:text-ink transition-colors">Press</Link>
             </div>
             <div className="flex flex-col gap-3">
               <h4 className="text-xs font-semibold uppercase tracking-widest text-ink">Legal</h4>
-              <a href="#" className="text-sm text-muted-foreground hover:text-ink transition-colors">Privacy</a>
-              <a href="#" className="text-sm text-muted-foreground hover:text-ink transition-colors">Terms</a>
-              <a href="#" className="text-sm text-muted-foreground hover:text-ink transition-colors">Cookies</a>
+              <Link to="/privacy" className="text-sm text-muted-foreground hover:text-ink transition-colors">Privacy</Link>
+              <Link to="/terms" className="text-sm text-muted-foreground hover:text-ink transition-colors">Terms</Link>
+              <Link to="/cookies" className="text-sm text-muted-foreground hover:text-ink transition-colors">Cookies</Link>
             </div>
           </div>
           <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border pt-8 sm:flex-row">
@@ -631,10 +458,12 @@ function MarketplaceHome() {
               © 2026 Nexus Market. All rights reserved.
             </p>
             <div className="flex gap-4">
-              {["Twitter", "Instagram", "YouTube"].map((social) => (
+              {[["Twitter", "https://twitter.com"], ["Instagram", "https://instagram.com"], ["YouTube", "https://youtube.com"]].map(([social, href]) => (
                 <a
                   key={social}
-                  href="#"
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
                   className="text-xs font-semibold text-muted-foreground hover:text-ink transition-colors"
                 >
                   {social}
@@ -645,5 +474,64 @@ function MarketplaceHome() {
         </div>
       </footer>
     </div>
+  );
+}
+
+function ProductCard({ product, index }: { product: (typeof products)[number]; index: number }) {
+  const adaptive = useAdaptiveState(product.id);
+  const expanded = adaptive === "expanded";
+  const detailsId = `product-details-${product.id}`;
+  return (
+    <article
+      data-aoi-type="product-card"
+      data-aoi-id={product.id}
+      data-adaptive-state={adaptive}
+      className="group relative flex flex-col rounded-2xl bg-surface-elevated p-3 ring-1 ring-border card-lift fade-up focus-within:ring-2 focus-within:ring-brand"
+      style={{ animationDelay: `${index * 60}ms` }}
+    >
+      <div className="relative mb-4 aspect-square overflow-hidden rounded-xl bg-muted">
+        <img src={product.image} alt={product.name} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" width={600} height={600} />
+        <span className={`absolute left-3 top-3 rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wider ${badgeClasses[product.badgeTone]}`}>{product.badge}</span>
+        {/* Adaptive details: overlaid inside the fixed image box so expanding never shifts layout. */}
+        <div
+          id={detailsId}
+          role="region"
+          aria-label={`${product.name} details`}
+          aria-hidden={!expanded}
+          data-state={expanded ? "open" : "closed"}
+          className={`absolute inset-x-3 top-12 rounded-xl bg-surface-elevated/95 p-3 text-xs text-ink-muted ring-1 ring-border backdrop-blur transition-opacity duration-300 ${expanded ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        >
+          <p>{product.description}</p>
+          <dl className="mt-2 grid grid-cols-2 gap-1">{product.specs.slice(0, 2).map(([k, v]) => <div key={k}><dt className="font-semibold text-ink">{k}</dt><dd>{v}</dd></div>)}</dl>
+        </div>
+        <Button
+          onClick={() => { store.add(product.id); toast.success(`${product.name} added to cart`); }}
+          aria-label={`Quick add ${product.name} to cart`}
+          className="absolute bottom-3 left-3 right-3 h-10 translate-y-3 rounded-full bg-ink text-xs text-primary-foreground opacity-0 transition-all duration-300 focus:translate-y-0 focus:opacity-100 group-hover:translate-y-0 group-hover:opacity-100"
+        >
+          Quick Add
+        </Button>
+      </div>
+
+      <div className="flex flex-1 flex-col justify-between px-1">
+        <div>
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="font-display text-[15px] font-semibold leading-snug text-ink">
+              <Link to="/product/$id" params={{ id: String(product.id) }} className="hover:underline focus:outline-none" aria-describedby={expanded ? detailsId : undefined}>{product.name}</Link>
+            </h3>
+            <span className="shrink-0 text-sm font-semibold text-ink">${product.price}</span>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">{product.variant}</p>
+        </div>
+        <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
+          <div className="flex items-center gap-1">
+            <Star className="h-3.5 w-3.5 fill-rating text-rating" />
+            <span className="text-xs font-semibold text-ink">{product.rating}</span>
+            <span className="text-xs text-muted-foreground">({product.reviews})</span>
+          </div>
+          <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{product.stock}</span>
+        </div>
+      </div>
+    </article>
   );
 }

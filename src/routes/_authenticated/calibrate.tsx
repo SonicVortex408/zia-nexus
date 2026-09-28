@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Camera, Check } from "lucide-react";
+import { Camera } from "lucide-react";
 import { useGazeTracker } from "@/hooks/useGazeTracker";
+import { CalibrationGrid } from "@/components/site/CalibrationGrid";
+import { CLICKS_PER_POINT, type CapturedSample } from "@/lib/calibration";
 
 export const Route = createFileRoute("/_authenticated/calibrate")({
   head: () => ({
@@ -17,18 +19,13 @@ export const Route = createFileRoute("/_authenticated/calibrate")({
   component: Calibrate,
 });
 
-const POINTS = [10, 50, 90].flatMap((y) => [10, 50, 90].map((x) => ({ x, y })));
-const CLICKS_PER_POINT = 5;
+/** TODO(core): forward samples to WebGazer.recordScreenPosition. */
+function onPointCaptured(_sample: CapturedSample) {}
 
 function Calibrate() {
   const { status, requestCamera } = useGazeTracker();
-  const [clicks, setClicks] = useState<number[]>(Array(9).fill(0));
-  const done = clicks.every((c) => c >= CLICKS_PER_POINT);
-
-  function hit(i: number) {
-    // TODO(core): feed click + screen coords into WebGazer.recordScreenPosition
-    setClicks((c) => c.map((v, j) => (j === i ? Math.min(v + 1, CLICKS_PER_POINT) : v)));
-  }
+  const [done, setDone] = useState(false);
+  const [round, setRound] = useState(0);
 
   if (status !== "ready") {
     return (
@@ -37,7 +34,7 @@ function Calibrate() {
           <Camera className="mx-auto h-8 w-8" />
           <h1 className="mt-4 text-2xl font-semibold">Allow your webcam</h1>
           <p className="mt-2 text-sm text-surface/60">Video is processed only in your browser and never uploaded.</p>
-          {status === "denied" && <p className="mt-3 text-sm text-destructive">Camera access was blocked. Allow it in your browser settings.</p>}
+          {status === "denied" && <p className="mt-3 text-sm text-destructive">Camera access was blocked. <Link to="/webcam-fallback" className="underline">See your options</Link>.</p>}
           <button onClick={requestCamera} className="pill mt-6 bg-surface px-6 py-3 font-semibold text-ink">
             {status === "requesting" ? "Waiting…" : "Enable camera"}
           </button>
@@ -49,26 +46,16 @@ function Calibrate() {
 
   return (
     <main className="relative min-h-screen bg-ink text-surface">
-      <p aria-live="polite" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-sm text-surface/60">
+      <div aria-live="polite" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-sm text-surface/60">
         {done ? "Calibration complete." : `Click each dot ${CLICKS_PER_POINT} times while looking at it.`}
         {done && (
-          <Link to="/shop" className="pill mt-4 block bg-surface px-6 py-3 font-semibold text-ink">Start shopping</Link>
+          <div className="mt-4 flex flex-col gap-2">
+            <Link to="/task" className="pill block bg-surface px-6 py-3 font-semibold text-ink">Start tasks</Link>
+            <button onClick={() => { setDone(false); setRound((r) => r + 1); }} className="text-surface/60 underline">Re-calibrate</button>
+          </div>
         )}
-      </p>
-      {POINTS.map((p, i) => {
-        const complete = clicks[i] >= CLICKS_PER_POINT;
-        return (
-          <button
-            key={i}
-            onClick={() => hit(i)}
-            aria-label={`Calibration point ${i + 1}`}
-            className="absolute grid h-8 w-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full transition"
-            style={{ left: `${p.x}%`, top: `${p.y}%`, background: complete ? "var(--success)" : `color-mix(in oklab, var(--destructive) ${100 - clicks[i] * 18}%, var(--surface))` }}
-          >
-            {complete && <Check className="h-4 w-4" />}
-          </button>
-        );
-      })}
+      </div>
+      <CalibrationGrid key={round} onPointCaptured={onPointCaptured} onComplete={() => setDone(true)} />
     </main>
   );
 }

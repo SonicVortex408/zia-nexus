@@ -1,0 +1,76 @@
+export interface InfoPageData { slug: string; eyebrow: string; title: string; description: string; sections: { h: string; p: string }[] }
+
+const p = (slug: string, eyebrow: string, title: string, description: string, sections: [string, string][]): InfoPageData =>
+  ({ slug, eyebrow, title, description, sections: sections.map(([h, t]) => ({ h, p: t })) });
+
+export const infoPages = {
+  help: p("help", "Support", "Help & FAQ", "Answers to common questions about orders, shipping, and the NEXUS study.", [
+    ["How long does shipping take?", "Standard delivery takes 3–5 business days; express arrives in 2."],
+    ["Can I return an item?", "Yes — unused items can be returned within 30 days for a full refund."],
+    ["Is this a real store?", "NEXUS is a research prototype. Checkout is simulated and no payment is taken."],
+    ["Does the webcam record me?", "No. Video is processed in your browser only and never uploaded."],
+  ]),
+  shipping: p("shipping", "Support", "Shipping & Returns", "Delivery options, costs, and our 30-day return policy.", [
+    ["Free shipping", "Orders over $75 ship free. Below that, standard shipping is $6."],
+    ["Express", "2-day express delivery is available for $15 at checkout."],
+    ["Returns", "Start a return within 30 days from your order page. Refunds post within 5 business days."],
+  ]),
+  contact: p("contact", "Support", "Contact us", "Reach the NEXUS team about orders or the research study.", [
+    ["Email", "support@nexus.example — we reply within one business day."],
+    ["Research team", "study@nexus.example for consent, data, or participation questions."],
+  ]),
+  stores: p("stores", "Support", "Store locator", "Find a NEXUS experience space near you.", [
+    ["Mumbai — Lower Parel", "Open daily 10:00–21:00."],
+    ["Bengaluru — Indiranagar", "Open daily 11:00–21:00."],
+    ["Online", "Every product ships nationwide from our online store."],
+  ]),
+  about: p("about", "Company", "About NEXUS", "NEXUS is a gaze-adaptive commerce research prototype powered by ZIA.", [
+    ["Our mission", "Build interfaces that understand attention while keeping people in control."],
+    ["ZIA", "Zone & Intent Adaptive UI treats gaze as uncertain evidence and explains every change."],
+  ]),
+  careers: p("careers", "Company", "Careers", "Join the team building explainable adaptive interfaces.", [
+    ["Open roles", "No open positions right now. Check back after the November defense."],
+  ]),
+  journal: p("journal", "Company", "Journal", "Notes from the NEXUS research and design process.", [
+    ["Calibration without hardware", "How nine points build a personal gaze map in the browser."],
+    ["Why explainability matters", "Every adaptive shift should answer: why did this change?"],
+  ]),
+  press: p("press", "Company", "Press", "Press resources and media contact for NEXUS.", [
+    ["Media contact", "press@nexus.example"],
+  ]),
+  privacy: p("privacy", "Legal", "Privacy & data", "What NEXUS stores, what it exports, and how to delete it.", [
+    ["Stored locally", "Webcam video and raw gaze stay in your browser. Research events are saved locally until export."],
+    ["Exported", "Only the event payloads described in the consent form are exported by the research team."],
+    ["Delete your data", "Use the Debrief page to clear all local research data instantly."],
+  ]),
+  terms: p("terms", "Legal", "Terms of use", "Terms governing use of the NEXUS research prototype.", [
+    ["Prototype", "NEXUS is provided for research. Orders are simulated and not fulfilled."],
+    ["Acceptable use", "Do not attempt to disrupt the service or other participants."],
+  ]),
+  cookies: p("cookies", "Legal", "Cookies", "How NEXUS uses cookies and browser storage.", [
+    ["Essential", "Sign-in session and your cart are kept in browser storage."],
+    ["No advertising", "We use no advertising or third-party tracking cookies."],
+  ]),
+  "webcam-fallback": p("webcam-fallback", "Study", "Camera unavailable", "Continue the NEXUS study without a webcam.", [
+    ["What happened", "Camera access was blocked or eye tracking failed to start."],
+    ["Your options", "Allow the camera in your browser settings and retry calibration, or continue in the static baseline mode."],
+  ]),
+} satisfies Record<string, InfoPageData>;
+
+export function metaFor(page: InfoPageData) {
+  const title = `${page.title} — NEXUS`;
+  return {
+    meta: [
+      { title },
+      { name: "description", content: page.description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: page.description },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  };
+}
+
+export function simpleMeta(t: string, description: string) {
+  return metaFor({ slug: "", eyebrow: "", title: t, description, sections: [] });
+}
