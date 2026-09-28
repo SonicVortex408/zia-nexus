@@ -4,6 +4,7 @@ const KEY = "nexus.telemetry.v1";
 const MAX_STORED_EVENTS = 10000;
 
 /** TODO(core): batch writing on interval, quota handling, error recovery. */
+// LOGIC-SEAM: Event queue — batch writer / quota handling plugs in here.
 export function appendBatch(events: TelemetryEvent[]) {
   if (typeof window === "undefined" || events.length === 0) return;
   const prev = loadAll();

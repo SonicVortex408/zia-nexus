@@ -1,4 +1,5 @@
 /** 300–400ms dwell classifier to avoid the Midas Touch problem. TODO(core): tune + state transitions. */
+// LOGIC-SEAM: Dwell classifier — tuned dwell thresholds and state transitions plug in here.
 export const DWELL_MIN_MS = 300;
 export const DWELL_MAX_MS = 400;
 
