@@ -5,6 +5,7 @@
 - [ ] Shop: working filters/sort/search, adaptive states, cart, product links; preserve layout (filters, sort, search, quick-add complete)
 - [ ] Commerce: categories, product detail, cart, checkout, account, support, company/legal
 - [ ] Research: consent, participant setup, calibration, tasks, SUS, debrief, data center, fallback
-- [ ] Researcher: secure role-backed dashboard and exports
+- [x] Researcher: secure role-backed dashboard and exports (placeholder data)
 - [ ] Core: event broker, filtering, AOI, intent, gating, persistence, analytics (validation, bounded broker, smoothing, dwell, pattern heuristics complete)
 - [ ] Verification: desktop/mobile, signed-in/public flows, accessibility, WebGL, clean diagnostics
+- [x] Study corpus (60 products), working search, consent/withdrawal, study-mode lock, telemetry contract
