@@ -12,3 +12,5 @@
 - Keep reusable catalog and browser-persisted commerce state in client-safe `src/lib` modules so shop, product, search, and checkout routes share one source of truth.
 - Keep research signal processing pure in `src/core`; React routes and hooks only orchestrate browser input and presentation.
 - Keep protected commerce, study, account, and researcher pages under the existing `_authenticated` route gate; public information pages stay top-level for direct access and metadata.
+- Logic seams live in `src/components/seams` (StudyMode, GazeProvider, DebugOverlay), `src/lib/telemetry.ts`, `src/hooks/useAdaptiveState.ts`, `src/lib/calibration.ts`; core logic plugs in there without touching layouts.
+- Catalog, cart/wishlist/orders (`src/lib/store.ts`), and study session (`src/lib/study.ts`) are shared client-safe modules used by every commerce and study page.
