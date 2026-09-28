@@ -1,4 +1,4 @@
-// JSON schema / taxonomy for telemetry. TODO(core): add runtime validation (zod) + taxonomy rules.
+import { z } from "zod";
 
 export type IntentState = "focus" | "struggle" | "abandon" | "idle";
 export type SearchPattern = "serial" | "foraging" | "recall" | "unknown";
@@ -32,7 +32,12 @@ export interface UIAction {
 
 export type TelemetryEvent = GazeEvent | IntentEvent | UIAction;
 
+export const telemetryEventSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("gaze"), t: z.number().finite().nonnegative(), x: z.number().finite(), y: z.number().finite(), raw: z.object({ x: z.number().finite(), y: z.number().finite() }).optional(), aoiId: z.string().nullable().optional(), aoiType: z.string().nullable().optional() }),
+  z.object({ type: z.literal("intent"), t: z.number().finite().nonnegative(), aoiId: z.string().min(1), state: z.enum(["focus", "struggle", "abandon", "idle"]), pattern: z.enum(["serial", "foraging", "recall", "unknown"]), dwellMs: z.number().finite().nonnegative() }),
+  z.object({ type: z.literal("ui"), t: z.number().finite().nonnegative(), action: z.enum(["expand", "collapse", "reorder", "highlight", "revert"]), aoiId: z.string().min(1), reason: z.string().min(1).max(240) }),
+]);
+
 export function validateEvent(e: unknown): e is TelemetryEvent {
-  // TODO(core): replace with schema validation
-  return typeof e === "object" && e !== null && "type" in e && "t" in e;
+  return telemetryEventSchema.safeParse(e).success;
 }

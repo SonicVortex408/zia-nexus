@@ -8,3 +8,7 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep reusable catalog and browser-persisted commerce state in client-safe `src/lib` modules so shop, product, search, and checkout routes share one source of truth.
+- Keep research signal processing pure in `src/core`; React routes and hooks only orchestrate browser input and presentation.
+- Keep protected commerce, study, account, and researcher pages under the existing `_authenticated` route gate; public information pages stay top-level for direct access and metadata.

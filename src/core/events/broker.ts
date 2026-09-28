@@ -2,13 +2,16 @@ import type { TelemetryEvent } from "./schema";
 
 type Handler<T extends TelemetryEvent = TelemetryEvent> = (e: T) => void;
 
-/** Client-side in-memory event broker. TODO(core): bounded ring-buffer queue + aggregation. */
+const MAX_QUEUE_SIZE = 5000;
+
+/** Client-side bounded event broker. Oldest events are discarded under sustained load. */
 class EventBroker {
   private queue: TelemetryEvent[] = [];
   private handlers = new Map<TelemetryEvent["type"], Set<Handler>>();
 
   publish(e: TelemetryEvent) {
     this.queue.push(e);
+    if (this.queue.length > MAX_QUEUE_SIZE) this.queue.splice(0, this.queue.length - MAX_QUEUE_SIZE);
     this.handlers.get(e.type)?.forEach((h) => h(e));
   }
 
