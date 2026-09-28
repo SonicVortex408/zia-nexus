@@ -1,22 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { PageShell, btn, btnOutline, card } from "@/components/site/PageShell";
-import { getProduct } from "@/lib/catalog";
 import { simpleMeta } from "@/lib/pages";
-import { store, useStore } from "@/lib/store";
+import { store } from "@/lib/store";
+import { useCartTotals } from "@/lib/useCartTotals";
 
 export const Route = createFileRoute("/_authenticated/cart")({
   head: () => simpleMeta("Your cart", "Review items in your NEXUS cart."),
   component: CartPage,
 });
-
-export function useCartTotals() {
-  const cart = useStore((s) => s.cart);
-  const lines = cart.map((l) => ({ ...l, product: getProduct(l.id)! })).filter((l) => l.product);
-  const subtotal = lines.reduce((n, l) => n + l.product.price * l.qty, 0);
-  const shipping = subtotal === 0 || subtotal >= 75 ? 0 : 6;
-  return { lines, subtotal, shipping, total: subtotal + shipping };
-}
 
 function CartPage() {
   const { lines, subtotal, shipping, total } = useCartTotals();

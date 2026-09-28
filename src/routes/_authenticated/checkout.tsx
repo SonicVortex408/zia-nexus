@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageShell, btn, btnOutline, card, input } from "@/components/site/PageShell";
-import { useCartTotals } from "./cart";
+import { useCartTotals } from "@/lib/useCartTotals";
 import { simpleMeta } from "@/lib/pages";
 import { store } from "@/lib/store";
 
