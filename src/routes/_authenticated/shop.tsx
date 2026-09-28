@@ -1,16 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Search, ShoppingBag, Star, User, Menu, X, Filter, Crosshair } from "lucide-react";
+import { ShoppingBag, User, Menu, X, Filter, Crosshair } from "lucide-react";
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
+import { fallback, zodValidator } from "@tanstack/zod-adapter";
+import { z } from "zod";
 import heroAsset from "@/assets/hero-marketplace.jpg.asset.json";
-import { badgeClasses, categories, priceRanges, products } from "@/lib/catalog";
-import { cartCount as selectCartCount, store, useStore } from "@/lib/store";
-import { useAdaptiveState } from "@/hooks/useAdaptiveState";
+import { catalog, categories } from "@/lib/catalog";
+import { applyFilters, defaultFilters, type CatalogFilterState } from "@/lib/catalogFilters";
+import { searchCatalog } from "@/lib/search";
+import { cartCount as selectCartCount, useStore } from "@/lib/store";
+import { ProductCard } from "@/components/commerce/ProductCard";
+import { FilterSidebar, PriceChecks, SortSelect } from "@/components/commerce/CatalogFilters";
+import { SearchBox } from "@/components/commerce/SearchBox";
 import { AccountBar } from "@/components/AccountBar";
 import { Button } from "@/components/ui/button";
 
 
 export const Route = createFileRoute("/_authenticated/shop")({
+  validateSearch: zodValidator(z.object({ q: fallback(z.string(), "").default("") })),
   head: () => ({
     meta: [
       { title: "Nexus Market — Premium Tech & Lifestyle Gear" },
@@ -25,41 +31,18 @@ export const Route = createFileRoute("/_authenticated/shop")({
 
 
 function MarketplaceHome() {
-  const [activeCategory, setActiveCategory] = useState("All Products");
+  const { q } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [priceFilters, setPriceFilters] = useState<string[]>([]);
-  const [ratingFilter, setRatingFilter] = useState(0);
-  const [sort, setSort] = useState("Featured");
+  const [filters, setFilters] = useState<CatalogFilterState>(defaultFilters);
   const cartCount = useStore(selectCartCount);
+  const setQuery = (next: string) => void navigate({ to: ".", search: { q: next }, replace: true });
 
-  const visibleProducts = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    const matchesPrice = (price: number) =>
-      priceFilters.length === 0 || priceFilters.some((range) => {
-        if (range === "Under $50") return price < 50;
-        if (range === "$50 — $150") return price >= 50 && price <= 150;
-        if (range === "$150 — $300") return price > 150 && price <= 300;
-        return price > 300;
-      });
-    const filtered = products.filter((product) =>
-      (activeCategory === "All Products" || activeCategory === "New Arrivals" || product.category === activeCategory) &&
-      (!normalized || `${product.name} ${product.variant} ${product.category}`.toLowerCase().includes(normalized)) &&
-      matchesPrice(product.price) && product.rating >= ratingFilter,
-    );
-    return [...filtered].sort((a, b) => {
-      if (sort === "Price: Low to High") return a.price - b.price;
-      if (sort === "Price: High to Low") return b.price - a.price;
-      if (sort === "Top Rated") return b.rating - a.rating;
-      if (sort === "Newest") return b.id - a.id;
-      return a.id - b.id;
-    });
-  }, [activeCategory, priceFilters, query, ratingFilter, sort]);
-
-  const togglePrice = (range: string) => {
-    setPriceFilters((current) => current.includes(range) ? current.filter((item) => item !== range) : [...current, range]);
-  };
+  const visibleProducts = useMemo(
+    () => (q.trim() ? applyFilters(searchCatalog(q), filters, true) : applyFilters(catalog, filters)),
+    [filters, q],
+  );
 
   return (
     <div className="min-h-screen bg-surface text-foreground">
@@ -104,17 +87,7 @@ function MarketplaceHome() {
 
           <div className="flex flex-1 items-center justify-end gap-4">
             <div className="relative hidden sm:block w-full max-w-md">
-              <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-muted">
-                <Search className="h-4 w-4" />
-              </div>
-              <input
-                type="text"
-                placeholder="Search products..."
-                aria-label="Search products"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                className="h-10 w-full rounded-full bg-surface pl-10 pr-4 text-sm text-ink ring-1 ring-border placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/40 transition-all"
-              />
+              <SearchBox value={q} onValueChange={setQuery} inputClassName="h-10 w-full rounded-full bg-surface pl-10 pr-4 text-sm text-ink ring-1 ring-border placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/40 transition-all" />
             </div>
             <Button asChild variant="ghost" size="sm" className="hidden rounded-full text-ink-muted shadow-none hover:text-ink sm:flex">
               <Link to="/account" aria-label="Account"><User className="h-5 w-5" />
@@ -153,17 +126,7 @@ function MarketplaceHome() {
             </div>
             <div className="mt-4 sm:hidden">
               <div className="relative">
-                <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-muted">
-                  <Search className="h-4 w-4" />
-                </div>
-                <input
-                  type="text"
-                  placeholder="Search products..."
-                  aria-label="Search products"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  className="h-10 w-full rounded-full bg-surface pl-10 pr-4 text-sm text-ink ring-1 ring-border placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/40"
-                />
+                <SearchBox value={q} onValueChange={setQuery} inputClassName="h-10 w-full rounded-full bg-surface pl-10 pr-4 text-sm text-ink ring-1 ring-border placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/40" />
               </div>
             </div>
           </div>
@@ -175,10 +138,10 @@ function MarketplaceHome() {
             {categories.map((category) => (
               <button
                 key={category}
-                onClick={() => setActiveCategory(category)}
-                aria-pressed={activeCategory === category}
+                onClick={() => setFilters({ ...filters, category })}
+                aria-pressed={filters.category === category}
                 className={`min-h-11 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
-                  activeCategory === category
+                  filters.category === category
                     ? "bg-ink text-primary-foreground"
                     : "bg-muted text-muted-foreground hover:bg-ink/10 hover:text-ink"
                 }`}
@@ -231,86 +194,7 @@ function MarketplaceHome() {
         <section id="catalog" className="mx-auto max-w-[1600px] scroll-mt-28 px-4 py-12 sm:px-6 lg:py-16">
           <div className="flex flex-col gap-10 lg:flex-row">
             {/* Desktop sidebar */}
-            <aside className="hidden lg:block w-60 shrink-0">
-              <div className="sticky top-28 space-y-8">
-                <div>
-                  <h3 className="mb-4 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                    Categories
-                  </h3>
-                  <nav className="flex flex-col gap-1">
-                    {categories.map((category) => (
-                      <button
-                        key={category}
-                        onClick={() => setActiveCategory(category)}
-                        aria-pressed={activeCategory === category}
-                        className={`rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
-                          activeCategory === category
-                            ? "bg-ink text-primary-foreground"
-                            : "text-ink-muted hover:bg-muted hover:text-ink"
-                        }`}
-                      >
-                        {category}
-                      </button>
-                    ))}
-                  </nav>
-                </div>
-
-                <div>
-                  <h3 className="mb-4 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                    Price Range
-                  </h3>
-                  <div className="flex flex-col gap-3">
-                    {priceRanges.map((range) => (
-                      <label
-                        key={range}
-                        className="flex cursor-pointer items-center gap-3 text-sm text-ink-muted hover:text-ink"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={priceFilters.includes(range)}
-                          onChange={() => togglePrice(range)}
-                          className="h-4 w-4 rounded border-border text-brand focus:ring-brand/40"
-                        />
-                        {range}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="mb-4 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                    Rating
-                  </h3>
-                  <div className="flex flex-col gap-3">
-                    {[4, 3, 2].map((rating) => (
-                      <label
-                        key={rating}
-                        className="flex cursor-pointer items-center gap-2 text-sm text-ink-muted hover:text-ink"
-                      >
-                        <input
-                          type="radio"
-                          name="rating"
-                          checked={ratingFilter === rating}
-                          onChange={() => setRatingFilter(rating)}
-                          className="h-4 w-4 border-border text-brand focus:ring-brand/40"
-                        />
-                        <span className="flex items-center gap-1">
-                          {Array.from({ length: 5 }).map((_, i) => (
-                            <Star
-                              key={i}
-                              className={`h-3.5 w-3.5 ${
-                                i < rating ? "fill-rating text-rating" : "text-border"
-                              }`}
-                            />
-                          ))}
-                          <span className="ml-1">& Up</span>
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </aside>
+            <FilterSidebar value={filters} onChange={setFilters} />
 
             {/* Mobile filter toggle */}
             <div className="lg:hidden flex items-center justify-between">
@@ -333,22 +217,7 @@ function MarketplaceHome() {
                 <h3 className="mb-4 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                   Price Range
                 </h3>
-                <div className="flex flex-col gap-3">
-                  {priceRanges.map((range) => (
-                    <label
-                      key={range}
-                      className="flex cursor-pointer items-center gap-3 text-sm text-ink-muted"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={priceFilters.includes(range)}
-                        onChange={() => togglePrice(range)}
-                        className="h-4 w-4 rounded border-border text-brand focus:ring-brand/40"
-                      />
-                      {range}
-                    </label>
-                  ))}
-                </div>
+                <PriceChecks value={filters} onChange={setFilters} />
               </div>
             )}
 
@@ -363,16 +232,7 @@ function MarketplaceHome() {
                      {visibleProducts.length} curated products
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">Sort by:</span>
-                  <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort products" className="rounded-lg border border-border bg-surface-elevated px-3 py-2 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-brand/40">
-                    <option>Featured</option>
-                    <option>Newest</option>
-                    <option>Price: Low to High</option>
-                    <option>Price: High to Low</option>
-                    <option>Top Rated</option>
-                  </select>
-                </div>
+                <SortSelect value={filters} onChange={setFilters} />
               </div>
 
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
@@ -474,64 +334,5 @@ function MarketplaceHome() {
         </div>
       </footer>
     </div>
-  );
-}
-
-function ProductCard({ product, index }: { product: (typeof products)[number]; index: number }) {
-  const adaptive = useAdaptiveState(product.id);
-  const expanded = adaptive === "expanded";
-  const detailsId = `product-details-${product.id}`;
-  return (
-    <article
-      data-aoi-type="product-card"
-      data-aoi-id={product.id}
-      data-adaptive-state={adaptive}
-      className="group relative flex flex-col rounded-2xl bg-surface-elevated p-3 ring-1 ring-border card-lift fade-up focus-within:ring-2 focus-within:ring-brand"
-      style={{ animationDelay: `${index * 60}ms` }}
-    >
-      <div className="relative mb-4 aspect-square overflow-hidden rounded-xl bg-muted">
-        <img src={product.image} alt={product.name} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" width={600} height={600} />
-        <span className={`absolute left-3 top-3 rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wider ${badgeClasses[product.badgeTone]}`}>{product.badge}</span>
-        {/* Adaptive details: overlaid inside the fixed image box so expanding never shifts layout. */}
-        <div
-          id={detailsId}
-          role="region"
-          aria-label={`${product.name} details`}
-          aria-hidden={!expanded}
-          data-state={expanded ? "open" : "closed"}
-          className={`absolute inset-x-3 top-12 rounded-xl bg-surface-elevated/95 p-3 text-xs text-ink-muted ring-1 ring-border backdrop-blur transition-opacity duration-300 ${expanded ? "opacity-100" : "pointer-events-none opacity-0"}`}
-        >
-          <p>{product.description}</p>
-          <dl className="mt-2 grid grid-cols-2 gap-1">{product.specs.slice(0, 2).map(([k, v]) => <div key={k}><dt className="font-semibold text-ink">{k}</dt><dd>{v}</dd></div>)}</dl>
-        </div>
-        <Button
-          onClick={() => { store.add(product.id); toast.success(`${product.name} added to cart`); }}
-          aria-label={`Quick add ${product.name} to cart`}
-          className="absolute bottom-3 left-3 right-3 h-10 translate-y-3 rounded-full bg-ink text-xs text-primary-foreground opacity-0 transition-all duration-300 focus:translate-y-0 focus:opacity-100 group-hover:translate-y-0 group-hover:opacity-100"
-        >
-          Quick Add
-        </Button>
-      </div>
-
-      <div className="flex flex-1 flex-col justify-between px-1">
-        <div>
-          <div className="flex items-start justify-between gap-3">
-            <h3 className="font-display text-[15px] font-semibold leading-snug text-ink">
-              <Link to="/product/$id" params={{ id: String(product.id) }} className="hover:underline focus:outline-none" aria-describedby={expanded ? detailsId : undefined}>{product.name}</Link>
-            </h3>
-            <span className="shrink-0 text-sm font-semibold text-ink">${product.price}</span>
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">{product.variant}</p>
-        </div>
-        <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
-          <div className="flex items-center gap-1">
-            <Star className="h-3.5 w-3.5 fill-rating text-rating" />
-            <span className="text-xs font-semibold text-ink">{product.rating}</span>
-            <span className="text-xs text-muted-foreground">({product.reviews})</span>
-          </div>
-          <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{product.stock}</span>
-        </div>
-      </div>
-    </article>
   );
 }

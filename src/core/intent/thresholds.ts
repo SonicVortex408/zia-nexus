@@ -8,6 +8,7 @@ export interface IntentInput {
 }
 
 /** Hardcoded + dynamic thresholds for Focus / Struggle / Abandon. TODO(core): real rules. */
+// LOGIC-SEAM: Intent states — replace the placeholder rules below.
 export function evaluateIntent(input: IntentInput): IntentState {
   if ((input.absentMs ?? 0) >= 900) return "abandon";
   if (input.dwellMs >= 1200 && input.revisits >= 3) return "struggle";

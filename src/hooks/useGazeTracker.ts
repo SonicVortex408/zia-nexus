@@ -8,6 +8,7 @@ export type TrackerStatus = "idle" | "requesting" | "denied" | "ready";
 /**
  * Frontend wrapper around the gaze source.
  * TODO(core): replace the mouse fallback with WebGazer.js (setGazeListener) once integrated.
+ * LOGIC-SEAM: WebGazer — swap the pointermove listener below for webgazer.setGazeListener().
  */
 export function useGazeTracker() {
   const [status, setStatus] = useState<TrackerStatus>("idle");

@@ -1,4 +1,6 @@
-export interface InfoPageData { slug: string; eyebrow: string; title: string; description: string; sections: { h: string; p: string }[] }
+import { FICTIONAL_NOTICE, siteContent } from "@/config/siteContent";
+
+export interface InfoPageData { slug: string; eyebrow: string; title: string; description: string; sections: { h: string; p: string }[]; notice?: string; sampleData?: boolean }
 
 const p = (slug: string, eyebrow: string, title: string, description: string, sections: [string, string][]): InfoPageData =>
   ({ slug, eyebrow, title, description, sections: sections.map(([h, t]) => ({ h, p: t })) });
@@ -15,19 +17,19 @@ export const infoPages = {
     ["Express", "2-day express delivery is available for $15 at checkout."],
     ["Returns", "Start a return within 30 days from your order page. Refunds post within 5 business days."],
   ]),
-  contact: p("contact", "Support", "Contact us", "Reach the NEXUS team about orders or the research study.", [
-    ["Email", "support@nexus.example — we reply within one business day."],
-    ["Research team", "study@nexus.example for consent, data, or participation questions."],
-  ]),
-  stores: p("stores", "Support", "Store locator", "Find a NEXUS experience space near you.", [
-    ["Mumbai — Lower Parel", "Open daily 10:00–21:00."],
-    ["Bengaluru — Indiranagar", "Open daily 11:00–21:00."],
+  contact: { ...p("contact", "Support", "Contact us", "Reach the NEXUS team about orders or the research study.", [
+    ["Email", siteContent.supportEmail],
+    ["Research team", `${siteContent.researcherEmail} — consent, data, or participation questions.`],
+    ["Institution", siteContent.institutionName],
+  ]), sampleData: true },
+  stores: { ...p("stores", "Support", "Store locator", "Find a NEXUS experience space near you.", [
+    ...siteContent.stores.map((s): [string, string] => [s.name, s.hours]),
     ["Online", "Every product ships nationwide from our online store."],
-  ]),
-  about: p("about", "Company", "About NEXUS", "NEXUS is a gaze-adaptive commerce research prototype powered by ZIA.", [
+  ]), sampleData: true, notice: "These store locations are fictional sample data." },
+  about: { ...p("about", "Company", "About NEXUS", "NEXUS is a gaze-adaptive commerce research prototype powered by ZIA.", [
     ["Our mission", "Build interfaces that understand attention while keeping people in control."],
     ["ZIA", "Zone & Intent Adaptive UI treats gaze as uncertain evidence and explains every change."],
-  ]),
+  ]), notice: FICTIONAL_NOTICE },
   careers: p("careers", "Company", "Careers", "Join the team building explainable adaptive interfaces.", [
     ["Open roles", "No open positions right now. Check back after the November defense."],
   ]),
@@ -36,7 +38,7 @@ export const infoPages = {
     ["Why explainability matters", "Every adaptive shift should answer: why did this change?"],
   ]),
   press: p("press", "Company", "Press", "Press resources and media contact for NEXUS.", [
-    ["Media contact", "press@nexus.example"],
+    ["Media contact", siteContent.pressEmail],
   ]),
   privacy: p("privacy", "Legal", "Privacy & data", "What NEXUS stores, what it exports, and how to delete it.", [
     ["Stored locally", "Webcam video and raw gaze stay in your browser. Research events are saved locally until export."],

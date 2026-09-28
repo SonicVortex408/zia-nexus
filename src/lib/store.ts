@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from "react";
 
 /** Tiny browser-persisted store for cart, wishlist, and demo orders. */
-export interface CartLine { id: number; qty: number }
+export interface CartLine { id: string; qty: number }
 export interface Order { id: string; createdAt: string; lines: CartLine[]; total: number; shipping: Record<string, string>; status: string }
-interface State { cart: CartLine[]; wishlist: number[]; orders: Order[] }
+interface State { cart: CartLine[]; wishlist: string[]; orders: Order[] }
 
-const KEY = "nexus.store.v1";
+const KEY = "nexus.store.v2";
 const empty: State = { cart: [], wishlist: [], orders: [] };
 let state: State = empty;
 let loaded = false;
@@ -31,16 +31,16 @@ export function useStore<T>(select: (s: State) => T): T {
 }
 
 export const store = {
-  add(id: number, qty = 1) {
+  add(id: string, qty = 1) {
     load();
     const existing = state.cart.find((l) => l.id === id);
     set({ ...state, cart: existing ? state.cart.map((l) => (l.id === id ? { ...l, qty: l.qty + qty } : l)) : [...state.cart, { id, qty }] });
   },
-  setQty(id: number, qty: number) {
+  setQty(id: string, qty: number) {
     load();
     set({ ...state, cart: qty <= 0 ? state.cart.filter((l) => l.id !== id) : state.cart.map((l) => (l.id === id ? { ...l, qty } : l)) });
   },
-  toggleWish(id: number) {
+  toggleWish(id: string) {
     load();
     set({ ...state, wishlist: state.wishlist.includes(id) ? state.wishlist.filter((w) => w !== id) : [...state.wishlist, id] });
   },

@@ -3,6 +3,7 @@ import type { IntentEvent, UIAction } from "../events/schema";
 /**
  * Decision gating + simulate-before-morph safety check.
  * TODO(core): compute layout interaction-cost delta before allowing a morph.
+ * LOGIC-SEAM: Decision gate — real cost-delta simulation replaces simulateCostDelta().
  */
 export function simulateCostDelta(_action: UIAction): number {
   return -1; // negative = cheaper for the user, allow

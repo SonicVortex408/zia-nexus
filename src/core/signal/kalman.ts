@@ -9,6 +9,7 @@ export interface Point {
 }
 
 /** Independent scalar Kalman filters for low-latency 2D gaze smoothing. */
+// LOGIC-SEAM: Kalman — tune noise parameters / swap filter here.
 export function createKalman2D(params: KalmanParams = { processNoise: 1e-3, measurementNoise: 1e-1 }) {
   let estimate: Point | null = null;
   let covariance = { x: 1, y: 1 };

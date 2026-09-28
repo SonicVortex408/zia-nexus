@@ -29,12 +29,19 @@ const pipeline = [
 function Landing() {
   const root = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
+  const [webgl, setWebgl] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let supported = false;
+    try { const c = document.createElement("canvas"); supported = Boolean(c.getContext("webgl2") || c.getContext("webgl")); } catch { supported = false; }
+    setWebgl(supported && !reduced);
+    let cancelled = false;
     let cleanup: () => void = () => {};
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!reduced) {
       void Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(([gsapModule, triggerModule]) => {
+        if (cancelled) return;
         const gsap = gsapModule.default;
         const ScrollTrigger = triggerModule.ScrollTrigger;
         gsap.registerPlugin(ScrollTrigger);
@@ -43,10 +50,10 @@ function Landing() {
             gsap.fromTo(element, { y: 32, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: element, start: "top 88%", once: true } });
           });
         }, root);
-        cleanup = () => context.revert();
+        cleanup = () => { context.revert(); ScrollTrigger.getAll().forEach((trigger) => trigger.kill()); };
       });
     }
-    return () => cleanup();
+    return () => { cancelled = true; cleanup(); };
   }, []);
 
   return (
@@ -74,7 +81,7 @@ function Landing() {
       <main>
         <section className="relative min-h-[92svh] border-b border-surface/10 pt-16">
           <div className="absolute inset-0 z-0 opacity-95">
-            {mounted && <Suspense fallback={<div className="h-full w-full bg-ink" />}><GazeLaptop /></Suspense>}
+            {mounted && (webgl ? <Suspense fallback={<div className="h-full w-full bg-ink" />}><GazeLaptop /></Suspense> : <StaticSculpture />)}
           </div>
           <div className="landing-grid pointer-events-none absolute inset-0 z-10" />
           <div className="relative z-20 mx-auto flex min-h-[calc(92svh-4rem)] max-w-[1800px] flex-col justify-end px-5 pb-7 sm:px-8 sm:pb-10 lg:justify-center">
@@ -165,6 +172,14 @@ function Landing() {
         <span>© 2026 NEXUS · ZIA research prototype</span>
         <span>Privacy-first · Human-controlled · WCAG aware</span>
       </footer>
+    </div>
+  );
+}
+/** No-WebGL / reduced-motion fallback: a static chrome orb. */
+function StaticSculpture() {
+  return (
+    <div aria-hidden="true" className="grid h-full w-full place-items-center">
+      <div className="h-56 w-80 rounded-[50%] bg-[radial-gradient(ellipse_at_35%_30%,var(--surface),var(--muted-foreground)_45%,var(--ink)_80%)] opacity-80 ring-1 ring-surface/20" />
     </div>
   );
 }

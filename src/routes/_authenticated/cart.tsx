@@ -3,6 +3,7 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { PageShell, btn, btnOutline, card } from "@/components/site/PageShell";
 import { simpleMeta } from "@/lib/pages";
 import { store } from "@/lib/store";
+import { productImage } from "@/lib/catalog";
 import { useCartTotals } from "@/lib/useCartTotals";
 
 export const Route = createFileRoute("/_authenticated/cart")({
@@ -21,9 +22,9 @@ function CartPage() {
         <ul className="space-y-4">
           {lines.map(({ product, qty }) => (
             <li key={product.id} className={`${card} flex items-center gap-4`}>
-              <img src={product.image} alt="" className="h-20 w-20 rounded-xl object-cover" width={80} height={80} />
+              <img src={productImage(product)} alt="" className="h-20 w-20 rounded-xl object-cover" width={80} height={80} />
               <div className="flex-1">
-                <Link to="/product/$id" params={{ id: String(product.id) }} className="font-semibold text-ink hover:underline">{product.name}</Link>
+                <Link to="/product/$id" params={{ id: product.id }} className="font-semibold text-ink hover:underline">{product.name}</Link>
                 <p className="text-sm text-muted-foreground">${product.price}</p>
               </div>
               <div className="flex items-center gap-1">

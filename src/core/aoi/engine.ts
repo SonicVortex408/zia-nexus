@@ -10,6 +10,7 @@ export interface AOIHit {
  * Semantic AOI engine: maps a gaze point to the tagged element under it.
  * Elements opt in with data-aoi-type / data-aoi-id.
  * TODO(core): debounced rect cache refresh (scroll/resize), margin tolerance, performance tuning.
+ * LOGIC-SEAM: AOI engine — debounced rect cache replaces the per-call querySelectorAll scan.
  */
 export function hitTest(p: Point, root: ParentNode = document): AOIHit | null {
   const nodes = root.querySelectorAll<HTMLElement>("[data-aoi-id]");

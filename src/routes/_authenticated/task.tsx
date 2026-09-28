@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { PageShell, btn, btnOutline, card } from "@/components/site/PageShell";
 import { simpleMeta } from "@/lib/pages";
+import { FICTIONAL_NOTICE } from "@/config/siteContent";
 import { readStudy, studyTasks, writeStudy, type StudySession } from "@/lib/study";
 
 export const Route = createFileRoute("/_authenticated/task")({
@@ -18,7 +19,7 @@ function Tasks() {
   };
   const allDone = studyTasks.every((t) => tasks[t.id]?.finishedAt);
   return (
-    <PageShell eyebrow="Study · Step 3" title="Tasks" intro="Start a task, complete it in the shop, then come back and mark it finished.">
+    <PageShell eyebrow="Study · Step 3" title="Tasks" intro={`Start a task, complete it in the shop, then come back and mark it finished. ${FICTIONAL_NOTICE}`}>
       <ol className="grid max-w-3xl gap-4">
         {studyTasks.map((t, i) => {
           const s = tasks[t.id];

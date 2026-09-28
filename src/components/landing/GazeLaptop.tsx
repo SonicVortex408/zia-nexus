@@ -75,6 +75,7 @@ export function GazeLaptop() {
   const wrap = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(true);
   const [reduced, setReduced] = useState(false);
+  const three = useRef<{ gl: THREE.WebGLRenderer; scene: THREE.Scene } | null>(null);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -92,13 +93,32 @@ export function GazeLaptop() {
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("visibilitychange", onVisibility);
       observer.disconnect();
+      const t = three.current;
+      if (t) {
+        t.scene.traverse((obj) => {
+          const mesh = obj as THREE.Mesh;
+          mesh.geometry?.dispose();
+          const mats = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
+          mats.forEach((m) => {
+            Object.values(m).forEach((v) => { if (v instanceof THREE.Texture) v.dispose(); });
+            m.dispose();
+          });
+        });
+        t.scene.environment?.dispose();
+        t.gl.renderLists.dispose();
+        t.gl.dispose();
+        t.gl.forceContextLoss();
+        three.current = null;
+      }
+      if (import.meta.env.DEV) console.info("landing scene disposed");
     };
   }, []);
 
   return (
     <div ref={wrap} className="h-full w-full" aria-hidden="true">
       <Canvas
-        frameloop={active && !reduced ? "always" : "demand"}
+        frameloop={active && !reduced ? "always" : "never"}
+        onCreated={({ gl, scene }) => { three.current = { gl, scene }; }}
         dpr={[1, 1.5]}
         camera={{ position: [0, 0.15, 7], fov: 35 }}
         gl={{ antialias: true, alpha: true }}
