@@ -3,7 +3,7 @@ import { Search, ShoppingBag, Star, User, Menu, X, Filter, Crosshair } from "luc
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import heroAsset from "@/assets/hero-marketplace.jpg.asset.json";
-import { badgeClasses, categories, categoryNav, priceRanges, products } from "@/lib/catalog";
+import { badgeClasses, categories, priceRanges, products } from "@/lib/catalog";
 import { cartCount as selectCartCount, store, useStore } from "@/lib/store";
 import { useAdaptiveState } from "@/hooks/useAdaptiveState";
 import { AccountBar } from "@/components/AccountBar";
