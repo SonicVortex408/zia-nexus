@@ -16,7 +16,7 @@ export function InfoPage({ page }: { page: InfoPageData }) {
       {page.slug === "webcam-fallback" && (
         <div className="mt-8 flex flex-wrap gap-3">
           <Link to="/calibrate" className={btnOutline}>Retry calibration</Link>
-          <Link to="/task" search={{ mode: "static" }} className={btnOutline}>Continue without camera</Link>
+          <a href="/task?mode=static" className={btnOutline}>Continue without camera</a>
         </div>
       )}
       <Link to="/shop" className={`${btnOutline} mt-10`}>Back to shop</Link>
