@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { ArrowRight, Eye, Brain, Sparkles, ShieldCheck, Activity, Layers } from "lucide-react";
+import { ArrowRight, Eye, Brain, Sparkles, ShieldCheck, Activity, Layers, Crosshair } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const GazeLaptop = lazy(() => import("@/components/landing/GazeLaptop").then((m) => ({ default: m.GazeLaptop })));
 
@@ -33,22 +34,34 @@ function Landing() {
 
   return (
     <div className="min-h-screen bg-ink text-surface">
-      <header className="fixed inset-x-0 top-4 z-50 mx-auto w-[min(1100px,calc(100%-2rem))]">
-        <nav className="glass-dark flex items-center justify-between rounded-full px-5 py-3">
-          <Link to="/" className="liquid-metal font-display text-lg font-bold tracking-[0.2em]">NEXUS</Link>
-          <div className="hidden gap-7 text-sm text-surface/70 md:flex">
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-surface/10 bg-ink/80 backdrop-blur-xl">
+        <nav className="mx-auto flex h-[72px] max-w-[1600px] items-center justify-between px-5 sm:px-8">
+          <div className="flex min-w-0 items-center gap-4">
+            <Link to="/" className="liquid-metal shrink-0 font-display text-xl font-bold tracking-[0.2em]">NEXUS</Link>
+            <span className="hidden border-l border-surface/15 pl-4 font-mono text-[9px] uppercase tracking-[0.24em] text-surface/40 lg:block">
+              Zero-Input AI · Ed. 2026
+            </span>
+          </div>
+          <div className="hidden gap-7 text-xs font-mono uppercase tracking-[0.12em] text-surface/60 xl:flex">
             <a href="#how" className="hover:text-surface">How it works</a>
             <a href="#features" className="hover:text-surface">Features</a>
             <a href="#trust" className="hover:text-surface">Privacy</a>
           </div>
-          <div className="flex items-center gap-2">
-            <Link to="/auth" className="hidden px-3 text-sm text-surface/80 hover:text-surface sm:inline">Log in</Link>
-            <Link to="/auth" className="pill bg-surface px-4 py-2 text-sm font-semibold text-ink hover:opacity-90">Sign up</Link>
+          <div className="flex items-center gap-1 sm:gap-2">
+            <Button asChild variant="ghost" size="sm" className="hidden rounded-full text-surface/70 hover:bg-surface/10 hover:text-surface sm:inline-flex">
+              <Link to="/auth">Sign in</Link>
+            </Button>
+            <Button asChild size="sm" className="rounded-full bg-surface px-4 text-ink shadow-none hover:bg-surface/85">
+              <Link to="/auth">Join</Link>
+            </Button>
+            <Button asChild variant="outline" size="sm" className="rounded-full border-surface/20 bg-transparent px-3 text-surface shadow-none hover:bg-surface/10 hover:text-surface sm:px-4">
+              <Link to="/calibrate"><Crosshair className="h-4 w-4" /><span className="hidden sm:inline">Calibrate</span></Link>
+            </Button>
           </div>
         </nav>
       </header>
 
-      <section className="relative overflow-hidden pt-32">
+      <section className="relative overflow-hidden pt-28">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_60%_at_75%_30%,var(--amber-glow),transparent),radial-gradient(40%_40%_at_10%_80%,var(--obsidian-glow),transparent)]" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-6 pb-20 lg:grid-cols-2">
           <div className="fade-up">
