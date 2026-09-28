@@ -28,13 +28,19 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedWishlistRouteImport } from './routes/_authenticated/wishlist'
+import { Route as AuthenticatedTaskRouteImport } from './routes/_authenticated/task'
+import { Route as AuthenticatedSusRouteImport } from './routes/_authenticated/sus'
 import { Route as AuthenticatedShopRouteImport } from './routes/_authenticated/shop'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSearchRouteImport } from './routes/_authenticated/search'
+import { Route as AuthenticatedParticipantRouteImport } from './routes/_authenticated/participant'
 import { Route as AuthenticatedOrderConfirmationRouteImport } from './routes/_authenticated/order-confirmation'
+import { Route as AuthenticatedDebriefRouteImport } from './routes/_authenticated/debrief'
+import { Route as AuthenticatedConsentRouteImport } from './routes/_authenticated/consent'
 import { Route as AuthenticatedCheckoutRouteImport } from './routes/_authenticated/checkout'
 import { Route as AuthenticatedCartRouteImport } from './routes/_authenticated/cart'
 import { Route as AuthenticatedCalibrateRouteImport } from './routes/_authenticated/calibrate'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account/index'
 import { Route as AuthenticatedProductIdRouteImport } from './routes/_authenticated/product/$id'
 import { Route as AuthenticatedCategorySlugRouteImport } from './routes/_authenticated/category/$slug'
@@ -137,6 +143,16 @@ const AuthenticatedWishlistRoute = AuthenticatedWishlistRouteImport.update({
   path: '/wishlist',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTaskRoute = AuthenticatedTaskRouteImport.update({
+  id: '/task',
+  path: '/task',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSusRoute = AuthenticatedSusRouteImport.update({
+  id: '/sus',
+  path: '/sus',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedShopRoute = AuthenticatedShopRouteImport.update({
   id: '/shop',
   path: '/shop',
@@ -152,12 +168,28 @@ const AuthenticatedSearchRoute = AuthenticatedSearchRouteImport.update({
   path: '/search',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedParticipantRoute =
+  AuthenticatedParticipantRouteImport.update({
+    id: '/participant',
+    path: '/participant',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedOrderConfirmationRoute =
   AuthenticatedOrderConfirmationRouteImport.update({
     id: '/order-confirmation',
     path: '/order-confirmation',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedDebriefRoute = AuthenticatedDebriefRouteImport.update({
+  id: '/debrief',
+  path: '/debrief',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedConsentRoute = AuthenticatedConsentRouteImport.update({
+  id: '/consent',
+  path: '/consent',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCheckoutRoute = AuthenticatedCheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
@@ -171,6 +203,11 @@ const AuthenticatedCartRoute = AuthenticatedCartRouteImport.update({
 const AuthenticatedCalibrateRoute = AuthenticatedCalibrateRouteImport.update({
   id: '/calibrate',
   path: '/calibrate',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedAccountIndexRoute =
@@ -233,13 +270,19 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/track-order': typeof TrackOrderRoute
   '/webcam-fallback': typeof WebcamFallbackRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/calibrate': typeof AuthenticatedCalibrateRoute
   '/cart': typeof AuthenticatedCartRoute
   '/checkout': typeof AuthenticatedCheckoutRoute
+  '/consent': typeof AuthenticatedConsentRoute
+  '/debrief': typeof AuthenticatedDebriefRoute
   '/order-confirmation': typeof AuthenticatedOrderConfirmationRoute
+  '/participant': typeof AuthenticatedParticipantRoute
   '/search': typeof AuthenticatedSearchRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/shop': typeof AuthenticatedShopRoute
+  '/sus': typeof AuthenticatedSusRoute
+  '/task': typeof AuthenticatedTaskRoute
   '/wishlist': typeof AuthenticatedWishlistRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/payments': typeof AuthenticatedAccountPaymentsRoute
@@ -267,13 +310,19 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/track-order': typeof TrackOrderRoute
   '/webcam-fallback': typeof WebcamFallbackRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/calibrate': typeof AuthenticatedCalibrateRoute
   '/cart': typeof AuthenticatedCartRoute
   '/checkout': typeof AuthenticatedCheckoutRoute
+  '/consent': typeof AuthenticatedConsentRoute
+  '/debrief': typeof AuthenticatedDebriefRoute
   '/order-confirmation': typeof AuthenticatedOrderConfirmationRoute
+  '/participant': typeof AuthenticatedParticipantRoute
   '/search': typeof AuthenticatedSearchRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/shop': typeof AuthenticatedShopRoute
+  '/sus': typeof AuthenticatedSusRoute
+  '/task': typeof AuthenticatedTaskRoute
   '/wishlist': typeof AuthenticatedWishlistRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/payments': typeof AuthenticatedAccountPaymentsRoute
@@ -303,13 +352,19 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/track-order': typeof TrackOrderRoute
   '/webcam-fallback': typeof WebcamFallbackRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/calibrate': typeof AuthenticatedCalibrateRoute
   '/_authenticated/cart': typeof AuthenticatedCartRoute
   '/_authenticated/checkout': typeof AuthenticatedCheckoutRoute
+  '/_authenticated/consent': typeof AuthenticatedConsentRoute
+  '/_authenticated/debrief': typeof AuthenticatedDebriefRoute
   '/_authenticated/order-confirmation': typeof AuthenticatedOrderConfirmationRoute
+  '/_authenticated/participant': typeof AuthenticatedParticipantRoute
   '/_authenticated/search': typeof AuthenticatedSearchRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/shop': typeof AuthenticatedShopRoute
+  '/_authenticated/sus': typeof AuthenticatedSusRoute
+  '/_authenticated/task': typeof AuthenticatedTaskRoute
   '/_authenticated/wishlist': typeof AuthenticatedWishlistRoute
   '/_authenticated/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/_authenticated/account/payments': typeof AuthenticatedAccountPaymentsRoute
@@ -339,13 +394,19 @@ export interface FileRouteTypes {
     | '/terms'
     | '/track-order'
     | '/webcam-fallback'
+    | '/admin'
     | '/calibrate'
     | '/cart'
     | '/checkout'
+    | '/consent'
+    | '/debrief'
     | '/order-confirmation'
+    | '/participant'
     | '/search'
     | '/settings'
     | '/shop'
+    | '/sus'
+    | '/task'
     | '/wishlist'
     | '/account/addresses'
     | '/account/payments'
@@ -373,13 +434,19 @@ export interface FileRouteTypes {
     | '/terms'
     | '/track-order'
     | '/webcam-fallback'
+    | '/admin'
     | '/calibrate'
     | '/cart'
     | '/checkout'
+    | '/consent'
+    | '/debrief'
     | '/order-confirmation'
+    | '/participant'
     | '/search'
     | '/settings'
     | '/shop'
+    | '/sus'
+    | '/task'
     | '/wishlist'
     | '/account/addresses'
     | '/account/payments'
@@ -408,13 +475,19 @@ export interface FileRouteTypes {
     | '/terms'
     | '/track-order'
     | '/webcam-fallback'
+    | '/_authenticated/admin'
     | '/_authenticated/calibrate'
     | '/_authenticated/cart'
     | '/_authenticated/checkout'
+    | '/_authenticated/consent'
+    | '/_authenticated/debrief'
     | '/_authenticated/order-confirmation'
+    | '/_authenticated/participant'
     | '/_authenticated/search'
     | '/_authenticated/settings'
     | '/_authenticated/shop'
+    | '/_authenticated/sus'
+    | '/_authenticated/task'
     | '/_authenticated/wishlist'
     | '/_authenticated/account/addresses'
     | '/_authenticated/account/payments'
@@ -581,6 +654,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWishlistRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/task': {
+      id: '/_authenticated/task'
+      path: '/task'
+      fullPath: '/task'
+      preLoaderRoute: typeof AuthenticatedTaskRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/sus': {
+      id: '/_authenticated/sus'
+      path: '/sus'
+      fullPath: '/sus'
+      preLoaderRoute: typeof AuthenticatedSusRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/shop': {
       id: '/_authenticated/shop'
       path: '/shop'
@@ -602,11 +689,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSearchRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/participant': {
+      id: '/_authenticated/participant'
+      path: '/participant'
+      fullPath: '/participant'
+      preLoaderRoute: typeof AuthenticatedParticipantRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/order-confirmation': {
       id: '/_authenticated/order-confirmation'
       path: '/order-confirmation'
       fullPath: '/order-confirmation'
       preLoaderRoute: typeof AuthenticatedOrderConfirmationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/debrief': {
+      id: '/_authenticated/debrief'
+      path: '/debrief'
+      fullPath: '/debrief'
+      preLoaderRoute: typeof AuthenticatedDebriefRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/consent': {
+      id: '/_authenticated/consent'
+      path: '/consent'
+      fullPath: '/consent'
+      preLoaderRoute: typeof AuthenticatedConsentRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/checkout': {
@@ -628,6 +736,13 @@ declare module '@tanstack/react-router' {
       path: '/calibrate'
       fullPath: '/calibrate'
       preLoaderRoute: typeof AuthenticatedCalibrateRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/account/': {
@@ -683,13 +798,19 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedCalibrateRoute: typeof AuthenticatedCalibrateRoute
   AuthenticatedCartRoute: typeof AuthenticatedCartRoute
   AuthenticatedCheckoutRoute: typeof AuthenticatedCheckoutRoute
+  AuthenticatedConsentRoute: typeof AuthenticatedConsentRoute
+  AuthenticatedDebriefRoute: typeof AuthenticatedDebriefRoute
   AuthenticatedOrderConfirmationRoute: typeof AuthenticatedOrderConfirmationRoute
+  AuthenticatedParticipantRoute: typeof AuthenticatedParticipantRoute
   AuthenticatedSearchRoute: typeof AuthenticatedSearchRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedShopRoute: typeof AuthenticatedShopRoute
+  AuthenticatedSusRoute: typeof AuthenticatedSusRoute
+  AuthenticatedTaskRoute: typeof AuthenticatedTaskRoute
   AuthenticatedWishlistRoute: typeof AuthenticatedWishlistRoute
   AuthenticatedAccountAddressesRoute: typeof AuthenticatedAccountAddressesRoute
   AuthenticatedAccountPaymentsRoute: typeof AuthenticatedAccountPaymentsRoute
@@ -701,13 +822,19 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedCalibrateRoute: AuthenticatedCalibrateRoute,
   AuthenticatedCartRoute: AuthenticatedCartRoute,
   AuthenticatedCheckoutRoute: AuthenticatedCheckoutRoute,
+  AuthenticatedConsentRoute: AuthenticatedConsentRoute,
+  AuthenticatedDebriefRoute: AuthenticatedDebriefRoute,
   AuthenticatedOrderConfirmationRoute: AuthenticatedOrderConfirmationRoute,
+  AuthenticatedParticipantRoute: AuthenticatedParticipantRoute,
   AuthenticatedSearchRoute: AuthenticatedSearchRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedShopRoute: AuthenticatedShopRoute,
+  AuthenticatedSusRoute: AuthenticatedSusRoute,
+  AuthenticatedTaskRoute: AuthenticatedTaskRoute,
   AuthenticatedWishlistRoute: AuthenticatedWishlistRoute,
   AuthenticatedAccountAddressesRoute: AuthenticatedAccountAddressesRoute,
   AuthenticatedAccountPaymentsRoute: AuthenticatedAccountPaymentsRoute,
