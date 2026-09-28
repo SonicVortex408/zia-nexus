@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { LogOut } from "lucide-react";
+import { ClipboardList, FlaskConical, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { useUserRole } from "@/hooks/useUserRole";
 
 export function AccountBar() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [name, setName] = useState<string | null>(null);
+  const { role, isResearcher } = useUserRole();
 
   useEffect(() => {
     let active = true;
@@ -54,7 +56,27 @@ export function AccountBar() {
           {(name ?? "A").charAt(0).toUpperCase()}
         </span>
         {name ?? "Account"}
+        {role && (
+          <span className="rounded-full border border-border px-1.5 py-px text-[9px] font-medium uppercase tracking-wider text-muted-foreground">
+            {isResearcher ? "Researcher" : "Participant"}
+          </span>
+        )}
       </span>
+      {isResearcher ? (
+        <Link
+          to="/admin"
+          className="flex h-7 items-center gap-1 rounded-full px-3 text-[11px] font-semibold text-foreground hover:bg-secondary"
+        >
+          <FlaskConical className="h-3.5 w-3.5" /> Dashboard
+        </Link>
+      ) : role ? (
+        <Link
+          to="/consent"
+          className="flex h-7 items-center gap-1 rounded-full px-3 text-[11px] text-muted-foreground hover:text-foreground"
+        >
+          <ClipboardList className="h-3.5 w-3.5" /> My study
+        </Link>
+      ) : null}
       <Button
         onClick={signOut}
         variant="ghost"
