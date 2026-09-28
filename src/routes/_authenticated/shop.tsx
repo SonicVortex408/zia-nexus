@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Search, ShoppingBag, Star, User, Menu, X, Filter } from "lucide-react";
 import { useState } from "react";
+import { AccountBar } from "@/components/AccountBar";
 
 import heroAsset from "@/assets/hero-marketplace.jpg.asset.json";
 import headphonesAsset from "@/assets/product-headphones.jpg.asset.json";
@@ -149,6 +150,7 @@ function MarketplaceHome() {
 
   return (
     <div className="min-h-screen bg-surface text-foreground">
+      <AccountBar />
       {/* Utility bar */}
       <div className="hidden sm:block border-b border-border bg-surface-elevated">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between px-6 py-2 text-[11px] font-medium tracking-wide text-muted-foreground">
