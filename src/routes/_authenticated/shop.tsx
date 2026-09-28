@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Search, ShoppingBag, Star, User, Menu, X, Filter } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Search, ShoppingBag, Star, User, Menu, X, Filter, Crosshair } from "lucide-react";
 import { useState } from "react";
 import { AccountBar } from "@/components/AccountBar";
+import { Button } from "@/components/ui/button";
 
 import heroAsset from "@/assets/hero-marketplace.jpg.asset.json";
 import headphonesAsset from "@/assets/product-headphones.jpg.asset.json";
@@ -158,9 +159,16 @@ function MarketplaceHome() {
             <span className="hover:text-foreground cursor-pointer transition-colors">Store locator</span>
             <span className="hover:text-foreground cursor-pointer transition-colors">Help</span>
           </div>
-          <div className="flex items-center gap-6">
-            <span className="hover:text-foreground cursor-pointer transition-colors">Sign In</span>
-            <span className="hover:text-foreground cursor-pointer transition-colors">Join</span>
+          <div className="flex items-center gap-2">
+            <Button asChild variant="ghost" size="sm" className="h-7 rounded-full px-3 text-[11px] text-muted-foreground shadow-none hover:text-foreground">
+              <Link to="/auth">Sign in</Link>
+            </Button>
+            <Button asChild variant="outline" size="sm" className="h-7 rounded-full px-3 text-[11px] shadow-none">
+              <Link to="/auth">Join</Link>
+            </Button>
+            <Button asChild size="sm" className="h-7 rounded-full px-3 text-[11px] shadow-none">
+              <Link to="/calibrate"><Crosshair className="h-3.5 w-3.5" />Calibrate</Link>
+            </Button>
           </div>
         </div>
       </div>
