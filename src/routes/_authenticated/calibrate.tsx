@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { readStudy } from "@/lib/study";
 import { Camera } from "lucide-react";
 import { useGazeTracker } from "@/hooks/useGazeTracker";
 import { CalibrationGrid } from "@/components/site/CalibrationGrid";
@@ -20,12 +21,30 @@ export const Route = createFileRoute("/_authenticated/calibrate")({
 });
 
 /** TODO(core): forward samples to WebGazer.recordScreenPosition. */
-function onPointCaptured(_sample: CapturedSample) {}
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+function onPointCaptured(_sample: CapturedSample) {
+  // LOGIC-SEAM: WebGazer — call webgazer.recordScreenPosition(_sample.clientX, _sample.clientY, "click") here.
+}
 
 function Calibrate() {
   const { status, requestCamera } = useGazeTracker();
   const [done, setDone] = useState(false);
   const [round, setRound] = useState(0);
+  const [consented, setConsented] = useState<boolean | null>(null);
+  useEffect(() => setConsented(Boolean(readStudy().consentAt)), []);
+
+  if (consented === null) return <main className="min-h-screen bg-ink" />;
+  if (!consented) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-ink px-4 text-surface">
+        <div className="glass-dark max-w-md rounded-3xl p-8 text-center">
+          <h1 className="text-2xl font-semibold">Consent needed first</h1>
+          <p className="mt-2 text-sm text-surface/60">Please read and accept the consent form before calibrating.</p>
+          <Link to="/consent" className="pill mt-6 inline-block bg-surface px-6 py-3 font-semibold text-ink">Read consent form</Link>
+        </div>
+      </main>
+    );
+  }
 
   if (status !== "ready") {
     return (
