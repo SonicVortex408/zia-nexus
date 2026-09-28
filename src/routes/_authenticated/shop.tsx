@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Search, ShoppingBag, Star, User, Menu, X, Filter, Crosshair } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AccountBar } from "@/components/AccountBar";
 import { Button } from "@/components/ui/button";
 
@@ -48,6 +48,7 @@ const products = [
     reviews: 124,
     badge: "Top Rated",
     badgeTone: "brand" as const,
+    category: "Audio",
     stock: "In stock",
     image: headphonesAsset.url,
   },
@@ -60,6 +61,7 @@ const products = [
     reviews: 89,
     badge: "New",
     badgeTone: "success" as const,
+    category: "Wearables",
     stock: "Low stock",
     image: watchAsset.url,
   },
@@ -72,6 +74,7 @@ const products = [
     reviews: 215,
     badge: "Best Seller",
     badgeTone: "brand" as const,
+    category: "Audio",
     stock: "In stock",
     image: speakerAsset.url,
   },
@@ -84,6 +87,7 @@ const products = [
     reviews: 156,
     badge: "Limited",
     badgeTone: "warning" as const,
+    category: "Audio",
     stock: "12 left",
     image: earbudsAsset.url,
   },
@@ -96,6 +100,7 @@ const products = [
     reviews: 342,
     badge: "Ergonomic",
     badgeTone: "neutral" as const,
+    category: "Workspace",
     stock: "In stock",
     image: laptopStandAsset.url,
   },
@@ -108,6 +113,7 @@ const products = [
     reviews: 98,
     badge: "Under $50",
     badgeTone: "neutral" as const,
+    category: "Accessories",
     stock: "In stock",
     image: chargerAsset.url,
   },
@@ -120,6 +126,7 @@ const products = [
     reviews: 76,
     badge: "Essentials",
     badgeTone: "neutral" as const,
+    category: "Accessories",
     stock: "Ships free",
     image: pouchAsset.url,
   },
@@ -132,6 +139,7 @@ const products = [
     reviews: 201,
     badge: "Gamer Pick",
     badgeTone: "brand" as const,
+    category: "Workspace",
     stock: "In stock",
     image: keyboardAsset.url,
   },
@@ -148,6 +156,38 @@ function MarketplaceHome() {
   const [activeCategory, setActiveCategory] = useState("All Products");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [priceFilters, setPriceFilters] = useState<string[]>([]);
+  const [ratingFilter, setRatingFilter] = useState(0);
+  const [sort, setSort] = useState("Featured");
+  const [cartCount, setCartCount] = useState(0);
+
+  const visibleProducts = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    const matchesPrice = (price: number) =>
+      priceFilters.length === 0 || priceFilters.some((range) => {
+        if (range === "Under $50") return price < 50;
+        if (range === "$50 — $150") return price >= 50 && price <= 150;
+        if (range === "$150 — $300") return price > 150 && price <= 300;
+        return price > 300;
+      });
+    const filtered = products.filter((product) =>
+      (activeCategory === "All Products" || activeCategory === "New Arrivals" || product.category === activeCategory) &&
+      (!normalized || `${product.name} ${product.variant} ${product.category}`.toLowerCase().includes(normalized)) &&
+      matchesPrice(product.price) && product.rating >= ratingFilter,
+    );
+    return [...filtered].sort((a, b) => {
+      if (sort === "Price: Low to High") return a.price - b.price;
+      if (sort === "Price: High to Low") return b.price - a.price;
+      if (sort === "Top Rated") return b.rating - a.rating;
+      if (sort === "Newest") return b.id - a.id;
+      return a.id - b.id;
+    });
+  }, [activeCategory, priceFilters, query, ratingFilter, sort]);
+
+  const togglePrice = (range: string) => {
+    setPriceFilters((current) => current.includes(range) ? current.filter((item) => item !== range) : [...current, range]);
+  };
 
   return (
     <div className="min-h-screen bg-surface text-foreground">
@@ -196,27 +236,32 @@ function MarketplaceHome() {
               <input
                 type="text"
                 placeholder="Search products..."
+                aria-label="Search products"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
                 className="h-10 w-full rounded-full bg-surface pl-10 pr-4 text-sm text-ink ring-1 ring-border placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/40 transition-all"
               />
             </div>
-            <button className="hidden sm:flex items-center gap-2 text-sm font-medium text-ink-muted hover:text-ink transition-colors">
+            <Button variant="ghost" size="sm" className="hidden rounded-full text-ink-muted shadow-none hover:text-ink sm:flex">
               <User className="h-5 w-5" />
               <span className="hidden xl:inline">Account</span>
-            </button>
-            <button className="relative flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-medium text-primary-foreground transition-transform hover:scale-[0.98]">
+            </Button>
+            <Button className="relative flex rounded-full bg-ink px-4 text-primary-foreground hover:bg-ink/85" aria-label={`Cart with ${cartCount} items`}>
               <ShoppingBag className="h-4 w-4" />
               <span className="hidden sm:inline">Cart</span>
               <span className="absolute -top-1.5 -right-1.5 grid h-5 w-5 place-items-center rounded-full bg-brand text-[10px] font-bold text-white ring-2 ring-surface-elevated">
-                2
+                {cartCount}
               </span>
-            </button>
-            <button
-              className="lg:hidden p-2 text-ink-muted hover:text-ink"
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-ink-muted hover:text-ink lg:hidden"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle menu"
             >
               {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -238,6 +283,9 @@ function MarketplaceHome() {
                 <input
                   type="text"
                   placeholder="Search products..."
+                  aria-label="Search products"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
                   className="h-10 w-full rounded-full bg-surface pl-10 pr-4 text-sm text-ink ring-1 ring-border placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/40"
                 />
               </div>
@@ -252,7 +300,7 @@ function MarketplaceHome() {
               <button
                 key={category}
                 onClick={() => setActiveCategory(category)}
-                className={`whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                className={`min-h-11 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
                   activeCategory === category
                     ? "bg-ink text-primary-foreground"
                     : "bg-muted text-muted-foreground hover:bg-ink/10 hover:text-ink"
@@ -341,6 +389,8 @@ function MarketplaceHome() {
                       >
                         <input
                           type="checkbox"
+                          checked={priceFilters.includes(range)}
+                          onChange={() => togglePrice(range)}
                           className="h-4 w-4 rounded border-border text-brand focus:ring-brand/40"
                         />
                         {range}
@@ -362,6 +412,8 @@ function MarketplaceHome() {
                         <input
                           type="radio"
                           name="rating"
+                          checked={ratingFilter === rating}
+                          onChange={() => setRatingFilter(rating)}
                           className="h-4 w-4 border-border text-brand focus:ring-brand/40"
                         />
                         <span className="flex items-center gap-1">
@@ -386,7 +438,7 @@ function MarketplaceHome() {
             <div className="lg:hidden flex items-center justify-between">
               <div>
                 <h2 className="font-display text-2xl font-semibold text-ink">Latest Drops</h2>
-                <p className="text-sm text-muted-foreground">{products.length} products</p>
+                 <p className="text-sm text-muted-foreground">{visibleProducts.length} products</p>
               </div>
               <button
                 onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
@@ -410,6 +462,8 @@ function MarketplaceHome() {
                     >
                       <input
                         type="checkbox"
+                        checked={priceFilters.includes(range)}
+                        onChange={() => togglePrice(range)}
                         className="h-4 w-4 rounded border-border text-brand focus:ring-brand/40"
                       />
                       {range}
@@ -427,12 +481,12 @@ function MarketplaceHome() {
                     Latest Drops
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {products.length} curated products
+                     {visibleProducts.length} curated products
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-muted-foreground">Sort by:</span>
-                  <select className="rounded-lg border border-border bg-surface-elevated px-3 py-2 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-brand/40">
+                  <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort products" className="rounded-lg border border-border bg-surface-elevated px-3 py-2 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-brand/40">
                     <option>Featured</option>
                     <option>Newest</option>
                     <option>Price: Low to High</option>
@@ -443,12 +497,12 @@ function MarketplaceHome() {
               </div>
 
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                {products.map((product, index) => (
+                {visibleProducts.map((product, index) => (
                   <article
                     key={product.id}
                     data-aoi-type="product-card"
                     data-aoi-id={product.id}
-                    className="group relative flex flex-col rounded-2xl bg-surface-elevated p-3 ring-1 ring-border card-lift cursor-pointer fade-up"
+                    className="group relative flex flex-col rounded-2xl bg-surface-elevated p-3 ring-1 ring-border card-lift fade-up focus-within:ring-2 focus-within:ring-brand"
                     style={{ animationDelay: `${index * 60}ms` }}
                   >
                     <div className="relative mb-4 aspect-square overflow-hidden rounded-xl bg-muted">
@@ -467,9 +521,9 @@ function MarketplaceHome() {
                       >
                         {product.badge}
                       </span>
-                      <button className="absolute bottom-3 left-3 right-3 translate-y-3 rounded-full bg-ink py-2.5 text-xs font-semibold text-primary-foreground opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                      <Button onClick={() => setCartCount((count) => count + 1)} className="absolute bottom-3 left-3 right-3 h-10 translate-y-3 rounded-full bg-ink text-xs text-primary-foreground opacity-0 transition-all duration-300 focus:translate-y-0 focus:opacity-100 group-hover:translate-y-0 group-hover:opacity-100">
                         Quick Add
-                      </button>
+                      </Button>
                     </div>
 
                     <div className="flex flex-1 flex-col justify-between px-1">

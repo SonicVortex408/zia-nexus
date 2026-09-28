@@ -32,7 +32,7 @@ function Landing() {
 
   useEffect(() => {
     setMounted(true);
-    let cleanup = () => undefined;
+    let cleanup: () => void = () => {};
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       void Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(([gsapModule, triggerModule]) => {
         const gsap = gsapModule.default;

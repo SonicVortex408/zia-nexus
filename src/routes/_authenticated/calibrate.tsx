@@ -49,7 +49,7 @@ function Calibrate() {
 
   return (
     <main className="relative min-h-screen bg-ink text-surface">
-      <p className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-sm text-surface/60">
+      <p aria-live="polite" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-sm text-surface/60">
         {done ? "Calibration complete." : `Click each dot ${CLICKS_PER_POINT} times while looking at it.`}
         {done && (
           <Link to="/shop" className="pill mt-4 block bg-surface px-6 py-3 font-semibold text-ink">Start shopping</Link>
