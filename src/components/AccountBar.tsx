@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
@@ -7,6 +8,37 @@ import { Button } from "@/components/ui/button";
 export function AccountBar() {
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const [name, setName] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const user = session?.user;
+      if (!user || !active) return;
+
+      // Prefer the profile's display name, fall back to Google metadata, then email.
+      let resolved =
+        (user.user_metadata?.full_name as string | undefined) ||
+        (user.user_metadata?.name as string | undefined) ||
+        user.email ||
+        "Account";
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("display_name")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (profile?.display_name) resolved = profile.display_name;
+      if (active) setName(resolved);
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function signOut() {
     await qc.cancelQueries();
@@ -16,9 +48,20 @@ export function AccountBar() {
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 rounded-full bg-ink p-1.5 text-surface shadow-xl">
-      <Button onClick={signOut} variant="ghost" className="pill text-surface hover:bg-surface/10 hover:text-surface">
-        <LogOut className="h-4 w-4" /> Sign out
+    <div className="flex items-center gap-1.5">
+      <span className="flex h-7 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold text-foreground">
+        <span className="grid h-4.5 w-4.5 place-items-center rounded-full bg-ink text-[8px] font-bold text-primary-foreground">
+          {(name ?? "A").charAt(0).toUpperCase()}
+        </span>
+        {name ?? "Account"}
+      </span>
+      <Button
+        onClick={signOut}
+        variant="ghost"
+        size="sm"
+        className="h-7 rounded-full px-3 text-[11px] text-muted-foreground shadow-none hover:text-foreground"
+      >
+        <LogOut className="h-3.5 w-3.5" /> Sign out
       </Button>
     </div>
   );
