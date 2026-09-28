@@ -151,7 +151,6 @@ function MarketplaceHome() {
 
   return (
     <div className="min-h-screen bg-surface text-foreground">
-      <AccountBar />
       {/* Utility bar */}
       <div className="hidden sm:block border-b border-border bg-surface-elevated">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between px-6 py-2 text-[11px] font-medium tracking-wide text-muted-foreground">
@@ -160,9 +159,7 @@ function MarketplaceHome() {
             <span className="hover:text-foreground cursor-pointer transition-colors">Help</span>
           </div>
           <div className="flex items-center gap-2">
-            <Button asChild variant="ghost" size="sm" className="h-7 rounded-full px-3 text-[11px] text-muted-foreground shadow-none hover:text-foreground">
-              <Link to="/auth">Sign in</Link>
-            </Button>
+            <AccountBar />
             <Button asChild variant="outline" size="sm" className="h-7 rounded-full px-3 text-[11px] shadow-none">
               <Link to="/auth">Join</Link>
             </Button>
