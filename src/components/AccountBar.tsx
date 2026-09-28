@@ -14,8 +14,9 @@ export function AccountBar() {
     let active = true;
     (async () => {
       const {
-        data: { user },
-      } = await supabase.auth.getUser();
+        data: { session },
+      } = await supabase.auth.getSession();
+      const user = session?.user;
       if (!user || !active) return;
 
       // Prefer the profile's display name, fall back to Google metadata, then email.
