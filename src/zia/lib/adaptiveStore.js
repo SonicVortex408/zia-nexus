@@ -1,0 +1,29 @@
+// External store: cards subscribe per id, so flipping one card re-renders only that card.
+export function createAdaptiveStore() {
+  const state = new Map();
+  const subs = new Map();
+  let open = null;
+  const notify = (id) => subs.get(id)?.forEach((fn) => fn());
+  const get = (id) => state.get(id) || "default";
+  function set(id, value) {
+    if (get(id) === value) return;
+    if (value === "expanded" && open && open !== id) set(open, "default"); // one open card at a time
+    state.set(id, value);
+    if (value === "expanded") open = id;
+    else if (open === id) open = null;
+    notify(id);
+  }
+  function subscribe(id, fn) {
+    if (!subs.has(id)) subs.set(id, new Set());
+    subs.get(id).add(fn);
+    return () => subs.get(id)?.delete(fn);
+  }
+  function reset() {
+    const ids = [...state.keys()];
+    state.clear();
+    open = null;
+    ids.forEach(notify);
+  }
+  return { get, set, subscribe, reset, openCardId: () => open };
+}
+export const adaptiveStore = createAdaptiveStore();

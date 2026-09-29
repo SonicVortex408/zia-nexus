@@ -32,7 +32,7 @@ function Consent() {
         ))}
         {section("Where it is stored", (
           <>
-            <p><strong className="text-ink">In this browser:</strong> all of the data above is kept in this browser's local storage. It is not uploaded automatically.</p>
+            <p><strong className="text-ink">In this browser:</strong> all of the data above — including every gaze sample — stays in this browser's local storage. Gaze data is never sent to our servers, and you can export or delete it at any time.</p>
             <p><strong className="text-ink">On our server:</strong> your sign-in account (name, email and profile picture from Google), your study group and your calibration date.</p>
           </>
         ))}

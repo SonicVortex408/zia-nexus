@@ -1,3 +1,4 @@
+import { trackUI } from "@/zia/lib/uiEvents.js";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { PageShell, btn, btnOutline, card } from "@/components/site/PageShell";
@@ -16,6 +17,8 @@ function Tasks() {
   const update = (id: string, patch: { startedAt?: number; finishedAt?: number }) => {
     const next = { ...tasks, [id]: { ...tasks[id], ...patch } };
     setTasks(next); writeStudy({ tasks: next });
+    if (patch.startedAt) trackUI("task_start", { taskId: id });
+    if (patch.finishedAt) trackUI("task_complete", { taskId: id, durationMs: patch.finishedAt - (tasks[id]?.startedAt ?? patch.finishedAt) });
   };
   const allDone = studyTasks.every((t) => tasks[t.id]?.finishedAt);
   return (

@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { trackUI } from "@/zia/lib/uiEvents.js";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { PageShell, btn, btnOutline, card } from "@/components/site/PageShell";
@@ -12,6 +14,7 @@ export const Route = createFileRoute("/_authenticated/cart")({
 });
 
 function CartPage() {
+  useEffect(() => { trackUI("cart_open"); }, []);
   const { lines, subtotal, shipping, total } = useCartTotals();
   if (!lines.length) return (
     <PageShell title="Your cart" intro="Your cart is empty."><Link to="/shop" className={btn}>Continue shopping</Link></PageShell>
@@ -40,7 +43,7 @@ function CartPage() {
           <div className="flex justify-between text-sm"><span>Subtotal</span><span>${subtotal}</span></div>
           <div className="flex justify-between text-sm"><span>Shipping</span><span>{shipping ? `$${shipping}` : "Free"}</span></div>
           <div className="flex justify-between border-t border-border pt-3 font-semibold"><span>Total</span><span>${total}</span></div>
-          <Link to="/checkout" className={`${btn} w-full`}>Checkout</Link>
+          <Link to="/checkout" onClick={() => trackUI("checkout_start")} className={`${btn} w-full`}>Checkout</Link>
           <Link to="/shop" className={`${btnOutline} w-full`}>Keep shopping</Link>
         </aside>
       </div>

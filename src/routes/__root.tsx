@@ -13,6 +13,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { StudyModeProvider } from "@/components/seams/StudyMode";
 import { GazeProvider } from "@/components/seams/GazeProvider";
 import { DebugOverlay } from "@/components/seams/DebugOverlay";
+import { ZiaHost } from "@/components/seams/ZiaHost";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -127,6 +128,7 @@ function RootComponent() {
       <StudyModeProvider>
         <GazeProvider>
           <Outlet />
+          <ZiaHost />
           <DebugOverlay />
           <Toaster />
         </GazeProvider>

@@ -2,9 +2,10 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { useRouterState } from "@tanstack/react-router";
 import { setTelemetryContext } from "@/lib/telemetry";
 import type { StudyMode } from "@/lib/telemetry.types";
+import { assignStudyMode as ziaAssign } from "@/zia/lib/studyMode.js";
 
 export type { StudyMode };
-const KEY = "nexus.studyMode.v1";
+const KEY = "zia:studyMode"; // same key as src/zia/lib/studyMode.js
 const EVENT = "nexus:studymode";
 const StudyModeContext = createContext<StudyMode>("adaptive");
 
@@ -22,16 +23,16 @@ export function readStoredStudyMode(): StudyMode | null {
   try { const v = sessionStorage.getItem(KEY); return v === "adaptive" || v === "static" ? v : null; } catch { return null; }
 }
 
-/** First assignment wins for the rest of the session. Called only from participant setup. */
-export function assignStudyMode(mode: StudyMode): StudyMode {
-  const existing = readStoredStudyMode();
-  if (existing) return existing;
-  try { sessionStorage.setItem(KEY, mode); } catch { /* ignore */ }
+/**
+ * Counterbalanced (src/zia modeForParticipant). First assignment wins for the session.
+ * urlMode is honoured only when allowOverride (researchers on the setup page).
+ */
+export function assignStudyMode(participantNumber: number, opts: { urlMode?: string; allowOverride?: boolean } = {}): StudyMode {
+  const mode = ziaAssign({ participantNumber, storage: sessionStorage, urlMode: opts.urlMode, allowOverride: opts.allowOverride }) as StudyMode;
   window.dispatchEvent(new Event(EVENT));
   return mode;
 }
 
-/** Mode comes from session storage only; ?mode= in the URL is ignored outside participant setup. */
 export function StudyModeProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<StudyMode>("adaptive");
   useEffect(() => {

@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { trackUI } from "@/zia/lib/uiEvents.js";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Heart, Star } from "lucide-react";
 import { toast } from "sonner";
@@ -27,6 +29,7 @@ const reviews = [
 function ProductPage() {
   const { id } = Route.useParams();
   const product = getProduct(id)!;
+  useEffect(() => { trackUI("product_view", { productId: product.id, cardId: product.id }); }, [product.id]);
   const wished = useStore((s) => s.wishlist.includes(product.id));
   const related = catalog.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4);
   return (

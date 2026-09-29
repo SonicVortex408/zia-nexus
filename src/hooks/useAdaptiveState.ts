@@ -1,8 +1,4 @@
+/** Thin shim: the real per-card adaptive state lives in src/zia (engine → adaptiveStore). Key = card data-aoi-id. */
+// LOGIC-SEAM: Intent states — WIRED to src/zia/hooks/useAdaptiveState.js (static mode never expands).
+export { useAdaptiveState } from "@/zia/hooks/useAdaptiveState.js";
 export type AdaptiveState = "default" | "expanded";
-
-/** TODO(core): derive from intent events + study mode + gating decision. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function useAdaptiveState(_productId: string): AdaptiveState {
-  // LOGIC-SEAM: Intent states — subscribe to broker "ui" actions for this AOI id; return "expanded" when the Decision gate allows. Static study mode must always return "default".
-  return "default";
-}

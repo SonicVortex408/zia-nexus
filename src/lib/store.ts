@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { trackUI } from "@/zia/lib/uiEvents.js";
 
 /** Tiny browser-persisted store for cart, wishlist, and demo orders. */
 export interface CartLine { id: string; qty: number }
@@ -33,6 +34,7 @@ export function useStore<T>(select: (s: State) => T): T {
 export const store = {
   add(id: string, qty = 1) {
     load();
+    trackUI("add_to_cart", { productId: id, cardId: id, qty });
     const existing = state.cart.find((l) => l.id === id);
     set({ ...state, cart: existing ? state.cart.map((l) => (l.id === id ? { ...l, qty: l.qty + qty } : l)) : [...state.cart, { id, qty }] });
   },
@@ -42,6 +44,7 @@ export const store = {
   },
   toggleWish(id: string) {
     load();
+    if (!state.wishlist.includes(id)) trackUI("wishlist_add", { productId: id, cardId: id });
     set({ ...state, wishlist: state.wishlist.includes(id) ? state.wishlist.filter((w) => w !== id) : [...state.wishlist, id] });
   },
   placeOrder(total: number, shipping: Record<string, string>) {

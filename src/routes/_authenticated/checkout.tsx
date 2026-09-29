@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { trackUI } from "@/zia/lib/uiEvents.js";
 import { PageShell, btn, btnOutline, card, input } from "@/components/site/PageShell";
 import { useCartTotals } from "@/lib/useCartTotals";
 import { simpleMeta } from "@/lib/pages";
@@ -16,6 +17,7 @@ function Checkout() {
   const navigate = useNavigate();
   const { lines, total } = useCartTotals();
   const [step, setStep] = useState(0);
+  useEffect(() => { trackUI("checkout_step", { step }); }, [step]);
   const [ship, setShip] = useState({ name: "", address: "", city: "", zip: "" });
   if (!lines.length) return <PageShell title="Checkout" intro="Your cart is empty."><Link to="/shop" className={btn}>Go to shop</Link></PageShell>;
   const shipValid = Object.values(ship).every((v) => v.trim());

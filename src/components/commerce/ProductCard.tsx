@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { Star } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAdaptiveState } from "@/hooks/useAdaptiveState";
+import { useCardMorph } from "@/zia/hooks/useCardMorph.js";
+import { trackUI } from "@/zia/lib/uiEvents.js";
 import { badgeClasses, badgeTone, primaryBadge, productImage, stockLabel, type Product } from "@/lib/catalog";
 import { store } from "@/lib/store";
 
@@ -13,7 +15,11 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
   const lastRect = useRef<DOMRect | null>(null);
   // LOGIC-SEAM: Decision gate — the card never owns adaptive state; it only reads useAdaptiveState().
   const adaptive = useAdaptiveState(product.id);
-  const expanded = adaptive === "expanded";
+  const [manualOpen, setManualOpen] = useState(false); // user-initiated; identical in both study arms
+  const expanded = adaptive === "expanded" || manualOpen;
+  // LOGIC-SEAM: GSAP morphing — WIRED. src/zia/hooks/useCardMorph.js owns the panel animation.
+  useCardMorph(ref, product.id, expanded);
+  const closeDetails = () => { setManualOpen(false); trackUI("details_dismiss", { cardId: product.id }); };
   const detailsId = `product-details-${product.id}`;
   const badge = primaryBadge(product);
 
@@ -39,27 +45,29 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
       ref={ref}
       data-aoi-type="product-card"
       data-aoi-id={product.id}
+      data-aoi-group={product.category}
       data-adaptive-state={adaptive}
       className="group relative flex flex-col rounded-2xl bg-surface-elevated p-3 ring-1 ring-border card-lift fade-up focus-within:ring-2 focus-within:ring-brand"
       style={{ animationDelay: `${Math.min(index, 12) * 60}ms` }}
     >
-      <div className="relative mb-4 aspect-square overflow-hidden rounded-xl bg-muted">
-        <img src={productImage(product)} alt={product.name} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" width={600} height={600} />
+      <div data-morph="media" className="relative mb-4 aspect-square overflow-hidden rounded-xl bg-muted">
+        <img data-morph="image" src={productImage(product)} alt={product.name} className="h-full w-full object-cover " loading="lazy" width={600} height={600} />
         {badge && <span className={`absolute left-3 top-3 rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wider ${badgeClasses[badgeTone(product)]}`}>{badge}</span>}
         {/* Adaptive details: overlaid inside the fixed image box so expanding never shifts layout. */}
         <div
           id={detailsId}
           role="region"
           data-aoi-type="product-details"
-          data-aoi-id={product.id}
+          data-morph="panel"
+          data-aoi-id={`${product.id}-details`}
           aria-label={`${product.name} details`}
           aria-hidden={!expanded}
           data-state={expanded ? "open" : "closed"}
-          className={`absolute inset-x-3 top-12 rounded-xl bg-surface-elevated/95 p-3 text-xs text-ink-muted ring-1 ring-border backdrop-blur transition-opacity duration-300 ${expanded ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          className={`absolute inset-x-3 top-12 rounded-xl bg-surface-elevated/95 p-3 text-xs text-ink-muted ring-1 ring-border backdrop-blur invisible opacity-0 ${expanded ? "" : "pointer-events-none"}`}
         >
-          {/* LOGIC-SEAM: GSAP morphing — animate this overlay (overwrite: "auto") instead of the CSS opacity transition. */}
-          <p>{product.shortDescription}</p>
-          <dl className="mt-2 grid grid-cols-2 gap-1">{Object.entries(product.specs).slice(0, 2).map(([k, v]) => <div key={k}><dt className="font-semibold text-ink">{k}</dt><dd>{v}</dd></div>)}</dl>
+          <p data-morph="row">{product.shortDescription}</p>
+          <dl data-morph="row" className="mt-2 grid grid-cols-2 gap-1">{Object.entries(product.specs).slice(0, 2).map(([k, v]) => <div key={k}><dt className="font-semibold text-ink">{k}</dt><dd>{v}</dd></div>)}</dl>
+          {expanded && <button data-morph="row" onClick={closeDetails} className="mt-2 text-[11px] font-semibold text-ink underline">Close</button>}
         </div>
         <Button
           onClick={() => { store.add(product.id); toast.success(`${product.name} added to cart`); }}
@@ -73,12 +81,15 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
       <div className="flex flex-1 flex-col justify-between px-1">
         <div>
           <div className="flex items-start justify-between gap-3">
-            <h3 className="font-display text-[15px] font-semibold leading-snug text-ink">
+            <h3 data-aoi-part="title" className="font-display text-[15px] font-semibold leading-snug text-ink">
               <Link to="/product/$id" params={{ id: product.id }} className="hover:underline focus:outline-none" aria-describedby={expanded ? detailsId : undefined}>{product.name}</Link>
             </h3>
-            <span className="shrink-0 text-sm font-semibold text-ink">${product.price}</span>
+            <span data-aoi-part="price" className="shrink-0 text-sm font-semibold text-ink">${product.price}</span>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">{product.colorway}</p>
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">{product.colorway}</p>
+            <button type="button" aria-expanded={expanded} aria-controls={detailsId} onClick={() => { if (expanded) closeDetails(); else { setManualOpen(true); trackUI("details_open", { cardId: product.id, source: "manual" }); } }} className="text-[11px] font-medium text-muted-foreground underline-offset-2 hover:text-ink hover:underline">Details</button>
+          </div>
         </div>
         <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
           <div className="flex items-center gap-1">

@@ -1,0 +1,318 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import { GazeSmoother } from "../../lib/kalman.js";
+import { gazeBus } from "../../lib/gazeBus.js";
+import { GAZE_CONFIG } from "../../lib/config.js";
+
+const CDN_SRC = "https://cdn.jsdelivr.net/npm/webgazer@3.3.0/dist/webgazer.min.js";
+const LOCAL_SRC = "/webgazer.min.js"; // self-host this file in /public
+const WEBGAZER_DOM_IDS = ["webgazerVideoContainer", "webgazerFaceOverlay", "webgazerFaceFeedbackBox", "webgazerGazeDot"];
+
+const CALIBRATION_POINTS = [
+  { id: 1, style: { top: "10%", left: "10%" } },
+  { id: 2, style: { top: "10%", left: "50%", transform: "translateX(-50%)" } },
+  { id: 3, style: { top: "10%", right: "10%" } },
+  { id: 4, style: { top: "50%", left: "10%", transform: "translateY(-50%)" } },
+  { id: 5, style: { top: "50%", left: "50%", transform: "translate(-50%, -50%)" } },
+  { id: 6, style: { top: "50%", right: "10%", transform: "translateY(-50%)" } },
+  { id: 7, style: { bottom: "10%", left: "10%" } },
+  { id: 8, style: { bottom: "10%", left: "50%", transform: "translateX(-50%)" } },
+  { id: 9, style: { bottom: "10%", right: "10%" } },
+];
+
+const VALIDATION_POINTS = [
+  { xPct: 50, yPct: 50 },
+  { xPct: 20, yPct: 20 },
+  { xPct: 80, yPct: 20 },
+  { xPct: 20, yPct: 80 },
+  { xPct: 80, yPct: 80 },
+];
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error(`Failed to load ${src}`));
+    document.body.appendChild(s);
+  });
+}
+
+async function loadWebgazer() {
+  if (window.webgazer) return window.webgazer;
+  try {
+    await loadScript(LOCAL_SRC);
+  } catch {
+    await loadScript(CDN_SRC);
+  }
+  if (!window.webgazer) throw new Error("WebGazer did not initialise");
+  return window.webgazer;
+}
+
+/**
+ * Renders NOTHING in the page flow: only fixed overlays (calibration, validation,
+ * result) and a small status chip, so the storefront layout — and every AOI
+ * rectangle — is identical to what participants will actually see.
+ *
+ * Props:
+ *  onCalibrationResult(result)  every attempt: { accepted, meanErrorPx, attempt }
+ *  onCalibrated(result)         once the participant continues: same + { forced?, demo? }
+ *  showPredictionDot            show WebGazer's red dot (keep false in study mode)
+ */
+export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDot = false }) {
+  const [phase, setPhase] = useState("loading"); // loading|error|calibrating|validating|result|active
+  const [error, setError] = useState(null);
+  const [demo, setDemo] = useState(false);
+  const [clickCounts, setClickCounts] = useState({});
+  const [vIndex, setVIndex] = useState(0);
+  const [result, setResult] = useState(null);
+
+  const smootherRef = useRef(null);
+  const validationErrs = useRef([]);
+  const attemptRef = useRef(1);
+  const cbRef = useRef({ onCalibrated, onCalibrationResult });
+  useEffect(() => {
+    cbRef.current = { onCalibrated, onCalibrationResult };
+  }, [onCalibrated, onCalibrationResult]);
+
+  // ---- init: WebGazer, or mouse-as-gaze in demo mode -------------------------
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let cancelled = false;
+    const isDemo = new URLSearchParams(window.location.search).get("demo") === "1";
+    setDemo(isDemo);
+    smootherRef.current = new GazeSmoother({ ...GAZE_CONFIG.kalman, ...GAZE_CONFIG.outlier });
+
+    if (isDemo) {
+      const onMove = (e) => {
+        gazeBus.emit({ x: e.clientX, y: e.clientY, rawX: e.clientX, rawY: e.clientY, t: performance.now() });
+      };
+      window.addEventListener("mousemove", onMove);
+      setPhase("active");
+      cbRef.current.onCalibrated?.({ accepted: true, meanErrorPx: 0, attempt: 0, demo: true });
+      return () => window.removeEventListener("mousemove", onMove);
+    }
+
+    loadWebgazer()
+      .then((webgazer) => {
+        if (cancelled) return;
+        if (!navigator.mediaDevices?.getUserMedia) {
+          setError("This browser does not support camera access.");
+          return;
+        }
+        // Study hygiene: no data carried between participants, and ONE smoothing
+        // stage (ours) instead of stacking it on WebGazer's built-in Kalman filter.
+        webgazer.saveDataAcrossSessions?.(false);
+        webgazer.applyKalmanFilter?.(false);
+
+        webgazer
+          .setRegression("ridge")
+          .setTracker("TFFacemesh")
+          .setGazeListener((data) => {
+            if (!data) return;
+            const t = performance.now();
+            const s = smootherRef.current.update(data.x, data.y, t);
+            gazeBus.emit({ x: s.x, y: s.y, rawX: data.x, rawY: data.y, t });
+          });
+
+        return webgazer.begin().then(() => {
+          if (cancelled) return;
+          // Stop WebGazer training on every click/mouse move; we train only on calibration dots.
+          webgazer.removeMouseEventListeners?.();
+          webgazer.showVideoPreview(true).showPredictionPoints(showPredictionDot);
+          setPhase("calibrating");
+        });
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err?.message || "Could not start the eye tracker.");
+      });
+
+    return () => {
+      cancelled = true;
+      try {
+        window.webgazer?.end();
+      } catch (e) {
+        console.warn("WebGazer teardown:", e);
+      }
+      WEBGAZER_DOM_IDS.forEach((id) => document.getElementById(id)?.remove());
+    };
+  }, [showPredictionDot]);
+
+  useEffect(() => {
+    if (phase === "active" && !demo) window.webgazer?.showVideoPreview?.(false);
+  }, [phase, demo]);
+
+  useEffect(() => {
+    if (error) setPhase("error");
+  }, [error]);
+
+  // ---- calibration -----------------------------------------------------------
+  const handleCalibrateClick = (pt, e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    window.webgazer?.recordScreenPosition?.(r.left + r.width / 2, r.top + r.height / 2, "click");
+    const next = { ...clickCounts, [pt.id]: (clickCounts[pt.id] || 0) + 1 };
+    setClickCounts(next);
+    if (CALIBRATION_POINTS.every((p) => (next[p.id] || 0) >= GAZE_CONFIG.calibration.clicksPerPoint)) {
+      smootherRef.current?.reset();
+      validationErrs.current = [];
+      setVIndex(0);
+      setPhase("validating");
+    }
+  };
+
+  // ---- validation: measure real on-screen error ------------------------------
+  useEffect(() => {
+    if (phase !== "validating") return;
+    if (vIndex >= VALIDATION_POINTS.length) {
+      const errs = validationErrs.current.filter(Number.isFinite);
+      const mean = errs.length ? errs.reduce((a, b) => a + b, 0) / errs.length : Infinity;
+      const r = {
+        accepted: mean <= GAZE_CONFIG.calibration.maxMeanErrorPx,
+        meanErrorPx: Number.isFinite(mean) ? Math.round(mean) : null,
+        attempt: attemptRef.current,
+      };
+      setResult(r);
+      setPhase("result");
+      cbRef.current.onCalibrationResult?.(r);
+      return;
+    }
+    const p = VALIDATION_POINTS[vIndex];
+    const cx = (p.xPct / 100) * window.innerWidth;
+    const cy = (p.yPct / 100) * window.innerHeight;
+    const startT = performance.now();
+    const dists = [];
+    const off = gazeBus.subscribe((s) => {
+      if (s.t - startT >= GAZE_CONFIG.calibration.validationSettleMs) dists.push(Math.hypot(s.x - cx, s.y - cy));
+    });
+    const to = setTimeout(() => {
+      off();
+      validationErrs.current.push(dists.length ? dists.reduce((a, b) => a + b, 0) / dists.length : NaN);
+      setVIndex((i) => i + 1);
+    }, GAZE_CONFIG.calibration.validationMs);
+    return () => {
+      off();
+      clearTimeout(to);
+    };
+  }, [phase, vIndex]);
+
+  const recalibrate = () => {
+    window.webgazer?.clearData?.();
+    attemptRef.current += 1;
+    smootherRef.current?.reset();
+    setClickCounts({});
+    setResult(null);
+    setPhase("calibrating");
+  };
+
+  const proceed = () => {
+    setPhase("active");
+    cbRef.current.onCalibrated?.({ ...result, forced: !result?.accepted });
+  };
+
+  // ---- render (fixed overlays only) ------------------------------------------
+  const overlay = "fixed inset-0 z-[100] flex flex-col items-center justify-center bg-white/95 text-slate-900";
+
+  if (phase === "loading")
+    return (
+      <div data-gaze-ignore className={overlay}>
+        <p className="animate-pulse text-sm text-slate-500">Starting camera…</p>
+      </div>
+    );
+
+  if (phase === "error")
+    return (
+      <div data-gaze-ignore className={overlay}>
+        <p className="max-w-sm text-center text-sm font-semibold text-red-600">{error}</p>
+        <p className="mt-2 max-w-sm text-center text-xs text-slate-500">
+          Check that camera access is allowed, or ask the researcher for help. (Researchers: add ?demo=1 to test without a camera.)
+        </p>
+      </div>
+    );
+
+  if (phase === "calibrating")
+    return (
+      <div data-gaze-ignore className={overlay}>
+        <div className="mb-20 max-w-md p-4 text-center">
+          <h2 className="mb-2 text-xl font-bold">Gaze calibration{attemptRef.current > 1 ? ` (attempt ${attemptRef.current})` : ""}</h2>
+          <p className="text-sm text-slate-600">
+            Look directly at each red dot and click it <strong>{GAZE_CONFIG.calibration.clicksPerPoint} times</strong>. Repeat for all 9 dots. Keep your head still.
+          </p>
+        </div>
+        {CALIBRATION_POINTS.map((pt) => {
+          const count = clickCounts[pt.id] || 0;
+          const done = count >= GAZE_CONFIG.calibration.clicksPerPoint;
+          return (
+            <button
+              key={pt.id}
+              onClick={(e) => handleCalibrateClick(pt, e)}
+              disabled={done}
+              style={pt.style}
+              aria-label={`Calibration point ${pt.id}`}
+              className={`absolute flex h-10 w-10 items-center justify-center rounded-full border text-xs font-bold shadow transition-all ${
+                done
+                  ? "scale-90 border-emerald-600 bg-emerald-500 text-white opacity-60"
+                  : "cursor-pointer border-rose-700 bg-rose-600 text-white hover:scale-110 active:scale-95"
+              }`}
+            >
+              {done ? "✓" : GAZE_CONFIG.calibration.clicksPerPoint - count}
+            </button>
+          );
+        })}
+      </div>
+    );
+
+  if (phase === "validating") {
+    const p = VALIDATION_POINTS[Math.min(vIndex, VALIDATION_POINTS.length - 1)];
+    return (
+      <div data-gaze-ignore className={overlay}>
+        <p className="absolute top-10 text-sm text-slate-600">
+          Checking accuracy — just look at the dot ({Math.min(vIndex + 1, VALIDATION_POINTS.length)}/{VALIDATION_POINTS.length}). Don’t click.
+        </p>
+        <div
+          className="absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-600 ring-4 ring-sky-200"
+          style={{ left: `${p.xPct}%`, top: `${p.yPct}%` }}
+        />
+      </div>
+    );
+  }
+
+  if (phase === "result") {
+    const canForce = attemptRef.current >= GAZE_CONFIG.calibration.forceContinueAfterAttempts;
+    return (
+      <div data-gaze-ignore className={overlay}>
+        <div className="max-w-sm p-4 text-center">
+          <h2 className="mb-2 text-xl font-bold">{result?.accepted ? "Calibration complete" : "Accuracy too low"}</h2>
+          <p className="mb-6 text-sm text-slate-600">
+            {result?.accepted
+              ? `Average error about ${result.meanErrorPx}px. You’re ready to continue.`
+              : `Average error ${result?.meanErrorPx ?? "unknown"}px. Try better lighting, sit closer, keep your head still, and recalibrate.`}
+          </p>
+          <div className="flex justify-center gap-3">
+            {result?.accepted ? (
+              <button onClick={proceed} className="rounded-full bg-slate-900 px-6 py-2 text-sm font-semibold text-white">Continue</button>
+            ) : (
+              <>
+                <button onClick={recalibrate} className="rounded-full bg-slate-900 px-6 py-2 text-sm font-semibold text-white">Recalibrate</button>
+                {canForce && (
+                  <button onClick={proceed} className="rounded-full border border-slate-300 px-6 py-2 text-sm font-semibold text-slate-700">Continue anyway</button>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // active: tiny non-interactive status chip
+  return (
+    <div
+      data-gaze-ignore
+      className="pointer-events-none fixed bottom-4 left-4 z-50 rounded-full bg-slate-900/85 px-3 py-1 font-mono text-[11px] text-white"
+    >
+      {demo ? "DEMO · mouse as gaze" : `Gaze on · ±${result?.meanErrorPx ?? "?"}px`}
+    </div>
+  );
+}

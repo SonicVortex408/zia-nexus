@@ -1,46 +1,29 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, type MutableRefObject, type ReactNode } from "react";
 import { useSearchFlag } from "./StudyMode";
-import { setTelemetryContext, track } from "@/lib/telemetry";
+import { setTelemetryContext } from "@/lib/telemetry";
+import { gazeBus } from "@/zia/lib/gazeBus.js";
 
-export interface GazeSample { x: number; y: number; confidence: number; status: "demo" | "live" | "lost" }
+export interface GazeSample { x: number; y: number; rawX?: number; rawY?: number; t: number }
 
-const GazeContext = createContext<GazeSample | null>(null);
-const GazeSetterContext = createContext<(s: GazeSample | null) => void>(() => {});
+const GazeContext = createContext<MutableRefObject<GazeSample | null>>({ current: null });
 
-/** Holds the latest gaze sample. TODO(core): WebGazer feeds this via useGazeSetter(). */
-// LOGIC-SEAM: WebGazer — call useGazeSetter()(sample) from the WebGazer listener (after Kalman) to feed this context.
+/**
+ * Exposes the latest gaze sample as a ref fed by src/zia gazeBus — never React state per sample.
+ * The demo (mouse) feed now comes from ZiaRuntime's EyeTracker under ?demo=1.
+ */
+// LOGIC-SEAM: WebGazer — WIRED. EyeTracker → Kalman → gazeBus; this ref only mirrors the bus for readers.
 export function GazeProvider({ children }: { children: ReactNode }) {
-  const [sample, setSample] = useState<GazeSample | null>(null);
+  const latest = useRef<GazeSample | null>(null);
   const demo = useSearchFlag("demo") === "1";
   useEffect(() => setTelemetryContext({ demo }), [demo]);
+  useEffect(() => { const off = gazeBus.subscribe((s: GazeSample) => { latest.current = s; }); return () => { off(); }; }, []);
   return (
-    <GazeSetterContext.Provider value={setSample}>
-      <GazeContext.Provider value={sample}>
-        {demo && <MouseGazeSimulator />}
-        {demo && <span role="status" className="fixed right-3 top-3 z-[110] rounded-full bg-rating px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-ink shadow">Demo mode</span>}
-        {children}
-      </GazeContext.Provider>
-    </GazeSetterContext.Provider>
+    <GazeContext.Provider value={latest}>
+      {demo && <span role="status" className="fixed right-3 top-3 z-[110] rounded-full bg-rating px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-ink shadow">Demo mode</span>}
+      {children}
+    </GazeContext.Provider>
   );
 }
 
-/** ?demo=1 — pointer position stands in for gaze. */
-function MouseGazeSimulator() {
-  const setSample = useContext(GazeSetterContext);
-  useEffect(() => {
-    let frame = 0;
-    const onMove = (e: PointerEvent) => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        setSample({ x: e.clientX, y: e.clientY, confidence: 1, status: "demo" });
-        track({ type: "gaze", t: performance.now(), x: e.clientX, y: e.clientY });
-      });
-    };
-    window.addEventListener("pointermove", onMove);
-    return () => { cancelAnimationFrame(frame); window.removeEventListener("pointermove", onMove); setSample(null); };
-  }, [setSample]);
-  return null;
-}
-
-export const useGaze = () => useContext(GazeContext);
-export const useGazeSetter = () => useContext(GazeSetterContext);
+/** Returns a ref; read `.current` inside rAF/handlers. */
+export const useGazeRef = () => useContext(GazeContext);

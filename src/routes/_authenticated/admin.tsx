@@ -5,7 +5,9 @@ import { useState } from "react";
 import { PageShell, btn, btnOutline, card } from "@/components/site/PageShell";
 import { getResearchSummary, getResearcherAccess } from "@/lib/admin.functions";
 import { simpleMeta } from "@/lib/pages";
-import { filterForExport } from "@/lib/telemetry";
+import { exportCorpus } from "@/zia/lib/runtime.js";
+import { toNDJSON, summarize } from "@/zia/lib/corpus.js";
+import { ensureZiaStore, downloadText } from "@/lib/ziaData";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => simpleMeta("Researcher dashboard", "Sessions, corpus export, and A/B balance."),
@@ -30,11 +32,13 @@ function Dashboard() {
   const summaryFn = useServerFn(getResearchSummary);
   const { data } = useQuery({ queryKey: ["research-summary"], queryFn: () => summaryFn() });
   const [includeDemo, setIncludeDemo] = useState(false);
+  const [summary, setSummary] = useState<ReturnType<typeof summarize> | null>(null);
   const exportLocal = () => {
-    const raw = JSON.parse(localStorage.getItem("nexus.telemetry.v1") ?? "[]") as { demo?: boolean }[];
-    const events = filterForExport(Array.isArray(raw) ? raw : [], includeDemo);
-    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), includeDemo, summary: data ?? null, events }, null, 2)], { type: "application/json" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "nexus-corpus.json"; a.click(); URL.revokeObjectURL(a.href);
+    ensureZiaStore();
+    const corpus = exportCorpus({ includeDemo });
+    const events = corpus?.events ?? [];
+    setSummary(summarize(events));
+    downloadText(toNDJSON(events), `nexus-corpus${includeDemo ? "-with-demo" : ""}.ndjson`);
   };
   return (
     <PageShell eyebrow="Researcher" title="Dashboard" intro="Placeholder dashboard. Access is checked on the server.">
@@ -42,10 +46,18 @@ function Dashboard() {
         <div className={card}><h2 className="font-semibold text-ink">Participants</h2><p className="mt-2 text-3xl font-bold text-ink">{data?.participants ?? "—"}</p><p className="text-sm text-muted-foreground">{data?.calibrated ?? 0} calibrated</p></div>
         <div className={card}><h2 className="font-semibold text-ink">A/B group balance</h2><p className="mt-2 text-sm text-ink-muted">Adaptive {data?.adaptive ?? 0} · Baseline {data?.baseline ?? 0}</p></div>
         <div className={card}>
-          <h2 className="font-semibold text-ink">Corpus export (JSON)</h2>
+          <h2 className="font-semibold text-ink">Export this browser's corpus</h2>
           <p className="mt-2 text-sm text-muted-foreground">Exports recordings stored in this browser. Demo sessions are excluded unless you include them; every event is labelled with demo true/false.</p>
           <label className="mt-3 flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={includeDemo} onChange={(e) => setIncludeDemo(e.target.checked)} />Include demo sessions</label>
-          <button className={`${btnOutline} mt-3`} onClick={exportLocal}>Download export</button>
+          <button className={`${btnOutline} mt-3`} onClick={exportLocal}>Export this browser's corpus (NDJSON)</button>
+          {summary && (
+            <dl className="mt-3 grid grid-cols-2 gap-1 text-xs text-ink-muted">
+              <dt>Reveals</dt><dd className="text-ink">{summary.reveals}</dd>
+              <dt>False-trigger rate</dt><dd className="text-ink">{(summary.falseTriggerRate * 100).toFixed(1)}%</dd>
+              <dt>Static-arm would reveal</dt><dd className="text-ink">{summary.wouldHaveRevealed}</dd>
+              <dt>Gate reasons</dt><dd className="text-ink">{Object.entries(summary.gateReasons).map(([k, v]) => `${k}: ${v}`).join(", ") || "—"}</dd>
+            </dl>
+          )}
         </div>
       </div>
     </PageShell>

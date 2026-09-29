@@ -1,0 +1,86 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// EVERY tunable number in the ZIA pipeline lives here.
+// Values marked PILOT are hypotheses to be fitted on your own recorded sessions.
+// Nothing in the rest of the code hard-codes a threshold.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const GAZE_CONFIG = {
+  sampleThrottleMs: 50, // AOI resolution rate (max 20 Hz)
+  gazeLogEveryMs: 100, // gaze events written to telemetry (10 Hz)
+  evalEveryMs: 200, // how often the decision layer runs
+  kalman: { q: 2e4, r: 2500 }, // PILOT: motion noise / measurement noise (r≈50px std)
+  outlier: { jumpPx: 300, confirmSamples: 3 },
+  dwell: { thresholdMs: 350, graceMs: 120, heartbeatMs: 100 }, // Midas-touch guard only
+  calibration: {
+    clicksPerPoint: 5,
+    validationMs: 2200,
+    validationSettleMs: 900,
+    maxMeanErrorPx: 150, // PILOT
+    forceContinueAfterAttempts: 3,
+  },
+  ignoreSelector:
+    "[data-gaze-ignore], #webgazerVideoContainer, #webgazerFaceOverlay, #webgazerFaceFeedbackBox, #webgazerGazeDot",
+};
+
+export const LOGIC_CONFIG = {
+  cardType: "product-card",
+  detailsType: "product-details", // aoiId = `${cardId}-details`
+  staleSampleMs: 400, // gaze older than this counts as "no current target"
+
+  scanpath: { minVisitMs: 100, graceMs: 120, maxVisits: 500, windowMs: 6000 },
+
+  strategy: {
+    minEvidenceMs: 1500,
+    minTransitions: 3,
+    familiarTheta: 0.5, // Todi et al.: activation threshold for recall
+    plausible: 0.2, // a strategy with normalised score >= this is "plausible"
+    holdMs: 15000, // keep the last known strategy this long once scanning stops (a stare is not a new strategy)
+    holdDecay: 0.85, // confidence multiplier while held
+    // Bailly et al. constants used as PRIORS for Eq.5 (sigma_d = l*a + c); refit on pilot data
+    bailly: { aSigma: 0.14, cSigma: 1.2, maxSigma: 4 },
+    weights: { serialRule: 0.5, serialModel: 0.5, recallRule: 0.6, recallModel: 0.4 },
+  },
+
+  intent: {
+    windowMs: 6000,
+    focusWindowMs: 3000,
+    abandonWindowMs: 8000,
+    minSampleRateHz: 6,
+    minStateMs: 1500,
+    focus: { minTopShare: 0.6, minTopDwellMs: 1000, maxTransitions: 2, exitTopShare: 0.4 }, // PILOT
+    struggle: { minTransitions: 6, maxDistinct: 4, minRevisits: 2, exitTransitions: 3 }, // PILOT
+    abandon: { minNullFraction: 0.7, minInactivityMs: 6000, exitNullFraction: 0.4 }, // PILOT
+  },
+
+  stage: {
+    windowMs: 60000,
+    adaptAllowed: { browsing: true, refining: true, evaluating: true, deciding: true, committing: false },
+  },
+
+  // Simulate-before-morph cost model (seconds). PILOT: measure Fitts a,b and page costs on the lab machine.
+  cost: {
+    fitts: { a: 0.2, b: 0.15 },
+    pageNavSec: 1.2,
+    backSec: 0.8,
+    wantDetails: { midSec: 2.0, slopeSec: 0.8, struggleBoost: 1.15 }, // logistic on cumulative dwell
+    surprise: { serial: 0.1, foraging: 0.25, recall: 0.6 },
+    occlusion: { serial: 0.1, foraging: 0.15, recall: 0.4 },
+    fallbackDistancePx: 300,
+  },
+
+  gate: {
+    fixationMs: 900, // continuous dwell on the card (>> 350ms Midas guard)
+    cumulativeMs: 1500,
+    allowedIntents: ["focus", "struggle"],
+    allowedStrategies: ["serial", "foraging"],
+    minStrategyConfidence: 0.5,
+    minDeltaSec: 0.3,
+    cooldownMs: 2500,
+    closeGraceMs: 700,
+    maxOpenMs: 20000,
+    falseTriggerMs: 3000, // closed by glance-away within this => counted as false trigger
+    suppressAfterFalseMs: 15000,
+    suppressAfterDismissMs: 60000,
+    pointer: { movingPxPerMs: 0.8, nearCtaPx: 120 },
+  },
+};
