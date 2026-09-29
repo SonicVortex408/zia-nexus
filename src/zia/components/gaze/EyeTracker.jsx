@@ -308,7 +308,7 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
   return (
     <div
       data-gaze-ignore
-      className="pointer-events-none fixed bottom-4 left-4 z-50 rounded-full bg-slate-900/85 px-3 py-1 font-mono text-[11px] text-white"
+      className="pointer-events-none fixed bottom-4 left-4 z-50 rounded-full bg-ink/85 px-3 py-1 font-mono text-[11px] text-surface"
     >
       {demo ? "DEMO · mouse as gaze" : `Gaze on · ±${result?.meanErrorPx ?? "?"}px`}
     </div>
