@@ -267,3 +267,8 @@
   .liquid-metal, .fade-up { animation: none; }
   .card-lift:hover { transform: none; }
 }
+
+/* WebGazer camera preview: compact, bottom-right, clear of calibration dots */
+#webgazerVideoContainer { width: 200px !important; height: 150px !important; top: auto !important; left: auto !important; right: 16px !important; bottom: 16px !important; border-radius: 16px; overflow: hidden; z-index: 101 !important; }
+#webgazerVideoContainer video, #webgazerVideoContainer canvas, #webgazerFaceOverlay, #webgazerVideoFeed { width: 200px !important; height: 150px !important; }
+#webgazerFaceFeedbackBox { display: none !important; }
