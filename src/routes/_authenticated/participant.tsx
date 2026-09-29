@@ -19,7 +19,7 @@ function Participant() {
   const [mode, setMode] = useState<StudyMode | null>(null);
   const urlMode = useSearchFlag("mode");
   const role = useUserRole();
-  const isResearcher = (typeof role === "string" ? role : (role as { role?: string } | null)?.role) === "researcher";
+  const { isResearcher } = role;
   useEffect(() => { setPid(readStudy().participantId ?? ""); setMode(readStoredStudyMode()); }, []);
   const num = numberFrom(pid);
   const confirm = () => {
