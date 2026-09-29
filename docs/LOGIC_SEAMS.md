@@ -4,7 +4,8 @@ The finished pipeline lives in `src/zia/` (see `src/zia/README.md`). Search for 
 
 | Seam | File | Stage | Signature | Current behaviour | Called by → calls | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| ZiaHost → ZiaRuntime | src/components/seams/ZiaHost.tsx | WebGazer | `<ZiaRuntime enabled mode demo participantId catalogVersion onCalibrated />` | Mounted once in root; enabled only after consent on /calibrate, /shop, /product/*, /search, /category/*, /cart, /checkout, /task | __root → EyeTracker, useZiaEngine, GazeDebugBar | WIRED |
+| Calibration start gate | src/lib/study.ts | WebGazer | `requestCalibrationStart(): void` | Dispatches `nexus:calibration-start` only from the visible Start calibration control | calibrate route → ZiaHost | WIRED |
+| ZiaHost → ZiaRuntime | src/components/seams/ZiaHost.tsx | WebGazer | `<ZiaRuntime enabled mode demo participantId catalogVersion onCalibrated />` | First mount requires consent, pathname `/calibrate`, and the explicit start event; after completion the same mounted runtime may continue on shop/product/search/category/cart/checkout/task. Completion time is stored, but never auto-starts a new camera session. | __root → EyeTracker, useZiaEngine, GazeDebugBar | WIRED |
 | GazeProvider / useGazeRef | src/components/seams/GazeProvider.tsx | WebGazer | `useGazeRef(): MutableRefObject<{x,y,rawX?,rawY?,t} \| null>` | Mirrors gazeBus into a ref (no React state); Demo badge + demo telemetry flag | root → gazeBus.subscribe | WIRED |
 | Kalman | src/zia/lib/kalman.js | Kalman | `GazeSmoother` | Real | EyeTracker → gazeBus | WIRED |
 | AOI | src/zia/lib/aoi.js | AOI engine | `resolveAOI(x,y,opts)` | Real | useZiaEngine | WIRED |
@@ -20,3 +21,15 @@ The finished pipeline lives in `src/zia/` (see `src/zia/README.md`). Search for 
 | Export / delete | src/zia/lib/runtime.js, corpus.js | Event queue | `exportCorpus(opts)`, `deleteMyData()`, `toNDJSON`, `summarize` | Real, browser-only | debrief, admin | WIRED |
 
 Removed (superseded by src/zia): `src/core/*`, `src/hooks/useGazeTracker.ts`, `src/components/site/CalibrationGrid.tsx`, `src/lib/calibration.ts`, calibrate `onPointCaptured`.
+
+## Seams changed
+
+- Added `// LOGIC-SEAM: WebGazer` at `src/lib/study.ts` for the explicit start event.
+- Added `// LOGIC-SEAM: WebGazer` at `src/components/seams/ZiaHost.tsx` for the route, consent, and user-gesture gate.
+- No existing `LOGIC-SEAM` comment was deleted or renamed.
+
+## Current UI and events
+
+- Adaptive state is still read only through `useAdaptiveState`; no UI writes adaptive state directly.
+- No new telemetry event is emitted through `track()` by this change.
+- `src/zia/` is unchanged.

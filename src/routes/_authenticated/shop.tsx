@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ShoppingBag, User, Menu, X, Filter, Crosshair } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useEffect } from "react";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { z } from "zod";
 import heroAsset from "@/assets/hero-marketplace.jpg.asset.json";
@@ -13,6 +14,7 @@ import { FilterSidebar, PriceChecks, SortSelect } from "@/components/commerce/Ca
 import { SearchBox } from "@/components/commerce/SearchBox";
 import { AccountBar } from "@/components/AccountBar";
 import { Button } from "@/components/ui/button";
+import { readStudy } from "@/lib/study";
 
 
 export const Route = createFileRoute("/_authenticated/shop")({
@@ -36,6 +38,8 @@ function MarketplaceHome() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<CatalogFilterState>(defaultFilters);
+  const [hasConsent, setHasConsent] = useState(false);
+  useEffect(() => setHasConsent(Boolean(readStudy().consentAt)), []);
   const cartCount = useStore(selectCartCount);
   const setQuery = (next: string) => void navigate({ to: ".", search: { q: next }, replace: true });
 
@@ -61,7 +65,7 @@ function MarketplaceHome() {
               <Link to="/auth">Join</Link>
             </Button>
             <Button asChild size="sm" className="h-7 rounded-full px-3 text-[11px] shadow-none">
-              <Link to="/calibrate"><Crosshair className="h-3.5 w-3.5" />Calibrate</Link>
+              <Link to={hasConsent ? "/calibrate" : "/consent"}><Crosshair className="h-3.5 w-3.5" />Calibrate</Link>
             </Button>
           </div>
         </div>

@@ -18,3 +18,4 @@
 - Placeholder contacts/institution/ethics values live in `src/config/siteContent.ts` — single swap point before real participants.
 - Researcher access uses `public.user_roles` + `has_role()` checked in server functions (`src/lib/admin.functions.ts`) — never profile flags or browser storage.
 - Telemetry contract lives in `src/lib/telemetry.types.ts`; logic plug-in points are marked `// LOGIC-SEAM:` and listed in docs/LOGIC_SEAMS.md.
+- Camera startup requires consent plus an explicit Start calibration action on `/calibrate`; completed tracking may continue only while the root-hosted runtime remains mounted — prevents surprise camera prompts on commerce routes.
