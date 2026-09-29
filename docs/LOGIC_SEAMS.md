@@ -1,21 +1,22 @@
 # Logic seams
 
-Search the code for `LOGIC-SEAM:` to find each plug-in point. Status: STUB | PARTIAL | WIRED.
+The finished pipeline lives in `src/zia/` (see `src/zia/README.md`). Search for `LOGIC-SEAM:` for the remaining host-side plug points. Status: STUB | PARTIAL | WIRED.
 
 | Seam | File | Stage | Signature | Current behaviour | Called by → calls | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| GazeProvider / useGazeSetter | src/components/seams/GazeProvider.tsx | WebGazer | `useGazeSetter(): (s: {x,y,confidence,status} \| null) => void` | Mouse stand-in only under `?demo=1`; also sets telemetry `demo` flag and shows "Demo mode" badge | root layout → track() | PARTIAL |
-| useGazeTracker | src/hooks/useGazeTracker.ts | WebGazer | `() => { status: "idle"\|"requesting"\|"denied"\|"ready", requestCamera(): Promise<void> }` | Pointer stands in for gaze | /calibrate → Kalman, hitTest, broker.publish | STUB |
-| onPointCaptured | src/routes/_authenticated/calibrate.tsx | WebGazer | `(s: CapturedSample) => void` | No-op; page now requires consent | CalibrationGrid → (webgazer.recordScreenPosition) | STUB |
-| createKalman2D | src/core/signal/kalman.ts | Kalman | `(params?) => { filter(p: Point): Point; reset(): void }` | Real scalar Kalman (placeholder tuning) | useGazeTracker | PARTIAL |
-| hitTest | src/core/aoi/engine.ts | AOI engine | `(p: Point, root?) => AOIHit \| null` | Full DOM scan per call | useGazeTracker | PARTIAL |
-| track | src/lib/telemetry.ts | Event queue | `(e: TelemetryEvent) => void` | Stamps catalogVersion/studyMode/demo, then no-op | SearchBox, GazeProvider → (broker/persistence) | STUB |
-| filterForExport | src/lib/telemetry.ts | Event queue | `(events, includeDemo=false) => events` | Drops demo events by default, labels all | /admin export | WIRED |
-| persistence | src/core/storage/persistence.ts | Event queue | `append / loadAll` | localStorage, capped | – | PARTIAL |
-| dwell classifier | src/core/intent/dwell.ts | Dwell classifier | see file | 300–400 ms placeholder | – | PARTIAL |
-| thresholds | src/core/intent/thresholds.ts | Intent states | see file | Placeholder rules | – | PARTIAL |
-| useAdaptiveState | src/hooks/useAdaptiveState.ts | Intent states | `(productId: string) => "default" \| "expanded"` | Hardcoded "default" | ProductCard | STUB |
-| ProductCard (read-only consumer) | src/components/commerce/ProductCard.tsx | Decision gate | reads useAdaptiveState | Details overlay inside image box; dev warnings for missing AOI attrs / rect change | shop, category, search, related, wishlist | WIRED (UI side) |
-| decide / simulateCostDelta | src/core/gating/decision.ts | Decision gate | `(intent, adaptive) => UIAction \| null` | Placeholder cost check | – | PARTIAL |
-| details overlay animation | src/components/commerce/ProductCard.tsx | GSAP morphing | – | CSS opacity transition | – | STUB |
-| StudyModeProvider / assignStudyMode | src/components/seams/StudyMode.tsx | Decision gate (input) | `assignStudyMode(m): StudyMode`, `useStudyMode(): StudyMode` | sessionStorage, first assignment wins; `?mode=` only at /participant | root, participant | WIRED |
+| ZiaHost → ZiaRuntime | src/components/seams/ZiaHost.tsx | WebGazer | `<ZiaRuntime enabled mode demo participantId catalogVersion onCalibrated />` | Mounted once in root; enabled only after consent on /calibrate, /shop, /product/*, /search, /category/*, /cart, /checkout, /task | __root → EyeTracker, useZiaEngine, GazeDebugBar | WIRED |
+| GazeProvider / useGazeRef | src/components/seams/GazeProvider.tsx | WebGazer | `useGazeRef(): MutableRefObject<{x,y,rawX?,rawY?,t} \| null>` | Mirrors gazeBus into a ref (no React state); Demo badge + demo telemetry flag | root → gazeBus.subscribe | WIRED |
+| Kalman | src/zia/lib/kalman.js | Kalman | `GazeSmoother` | Real | EyeTracker → gazeBus | WIRED |
+| AOI | src/zia/lib/aoi.js | AOI engine | `resolveAOI(x,y,opts)` | Real | useZiaEngine | WIRED |
+| Dwell | src/zia/lib/dwell.js | Dwell classifier | `createDwellTracker({thresholdMs,graceMs})` | Real (350 ms) | engine | WIRED |
+| Strategy / intent / stage | src/zia/lib/{scanpath,strategy,intent,stage}.js | Intent states | see files | Real | engine | WIRED |
+| Gate + cost model | src/zia/lib/{gate,costModel}.js | Decision gate | `createGate(cfg, stageCfg)`, `predictDelta(...)` | Real | engine → adaptiveStore | WIRED |
+| useAdaptiveState | src/hooks/useAdaptiveState.ts (shim) → src/zia/hooks/useAdaptiveState.js | Intent states | `(aoiId: string) => "default" \| "expanded"` | Real; static arm never expands | ProductCard | WIRED |
+| useCardMorph | src/zia/hooks/useCardMorph.js | GSAP morphing | `(ref, cardId, open: boolean) => void` | Real GSAP timeline, reduced-motion aware | ProductCard | WIRED |
+| ProductCard | src/components/commerce/ProductCard.tsx | Decision gate (consumer) | reads useAdaptiveState + manual Details | Same DOM in both arms | shop, category, search, related, wishlist | WIRED |
+| track | src/lib/telemetry.ts | Event queue | `(e: TelemetryEvent) => void` | Stamps + forwards to src/zia eventQueue | SearchBox, zia | WIRED |
+| trackUI | src/zia/lib/uiEvents.js | Event queue | `(action, payload) => event` | Logs + informs stage tracker | store, filters, cart, checkout, product, task, card | WIRED |
+| Study mode | src/components/seams/StudyMode.tsx → src/zia/lib/studyMode.js | Decision gate (input) | `assignStudyMode(participantNumber, {urlMode?, allowOverride?})` | Counterbalanced; first wins; override only researchers on setup | participant | WIRED |
+| Export / delete | src/zia/lib/runtime.js, corpus.js | Event queue | `exportCorpus(opts)`, `deleteMyData()`, `toNDJSON`, `summarize` | Real, browser-only | debrief, admin | WIRED |
+
+Removed (superseded by src/zia): `src/core/*`, `src/hooks/useGazeTracker.ts`, `src/components/site/CalibrationGrid.tsx`, `src/lib/calibration.ts`, calibrate `onPointCaptured`.
