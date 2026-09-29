@@ -27,7 +27,7 @@ export function ZiaHost() {
       enabled={enabled}
       mode={mode}
       demo={demo}
-      participantId={study.pid}
+      participantId={study.pid as never /* JS default null narrows the inferred type */}
       catalogVersion={CATALOG_VERSION}
       onCalibrated={() => { if (pathname === "/calibrate") void navigate({ to: "/task" }); }}
     />

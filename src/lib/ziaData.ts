@@ -4,7 +4,7 @@ import { CATALOG_VERSION } from "@/data/catalog";
 import { readStudy } from "@/lib/study";
 
 export function ensureZiaStore() {
-  if (!getQueue()) initRuntime({ participantId: readStudy().participantId ?? null, catalogVersion: CATALOG_VERSION });
+  if (!getQueue()) initRuntime({ participantId: (readStudy().participantId ?? null) as never, catalogVersion: CATALOG_VERSION });
 }
 
 export function downloadText(text: string, name: string, type = "application/x-ndjson") {
