@@ -1,9 +1,11 @@
 /** Browser-local research session state (participant, tasks, SUS). */
 import { studyTaskTargets } from "@/data/catalog";
 const KEY = "nexus.study.v1";
+export const CALIBRATION_START_EVENT = "nexus:calibration-start";
 
 export interface StudySession {
   consentAt?: string;
+  calibratedAt?: string;
   participantId?: string;
   tasks?: Record<string, { startedAt?: number; finishedAt?: number }>;
   sus?: number[];
@@ -18,6 +20,12 @@ export function writeStudy(patch: Partial<StudySession>) {
   const next = { ...readStudy(), ...patch };
   localStorage.setItem(KEY, JSON.stringify(next));
   return next;
+}
+
+/** LOGIC-SEAM: WebGazer — the explicit user gesture that permits camera startup. */
+export function requestCalibrationStart() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(CALIBRATION_START_EVENT));
 }
 /** Withdrawal: clears local telemetry, study session state, study mode and search history. */
 export function clearLocalResearchData() {

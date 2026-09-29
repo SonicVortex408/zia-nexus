@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { readStudy } from "@/lib/study";
 import { Camera } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { requestCalibrationStart } from "@/lib/study";
 
 export const Route = createFileRoute("/_authenticated/calibrate")({
   head: () => ({
@@ -42,6 +44,9 @@ function Calibrate() {
         <h1 className="mt-4 text-2xl font-semibold">Calibrate your gaze</h1>
         <p className="mt-2 text-sm text-surface/60">Allow the webcam when asked. Video is processed only in your browser and never uploaded.</p>
         <p className="mt-2 text-sm text-surface/60">Look at each dot and click it. A short accuracy check follows; you'll move to the tasks automatically.</p>
+        <Button onClick={requestCalibrationStart} className="pill mt-6 bg-surface px-6 py-3 font-semibold text-ink hover:bg-surface/90">
+          Start calibration
+        </Button>
         <Link to="/webcam-fallback" className="mt-4 block text-sm text-surface/50 hover:text-surface">Camera not working?</Link>
       </div>
     </main>
