@@ -121,6 +121,7 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
           if (cancelled) return;
           // Stop WebGazer training on every click/mouse move; we train only on calibration dots.
           webgazer.removeMouseEventListeners?.();
+          webgazer.setVideoViewerSize?.(200, 150);
           webgazer.showVideoPreview(true).showPredictionPoints(showPredictionDot);
           setPhase("calibrating");
         });
@@ -212,20 +213,20 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
   };
 
   // ---- render (fixed overlays only) ------------------------------------------
-  const overlay = "fixed inset-0 z-[100] flex flex-col items-center justify-center bg-white/95 text-slate-900";
+  const overlay = "fixed inset-0 z-[100] flex flex-col items-center justify-center bg-ink text-surface";
 
   if (phase === "loading")
     return (
       <div data-gaze-ignore className={overlay}>
-        <p className="animate-pulse text-sm text-slate-500">Starting camera…</p>
+        <p className="animate-pulse text-sm text-surface/60">Starting camera…</p>
       </div>
     );
 
   if (phase === "error")
     return (
       <div data-gaze-ignore className={overlay}>
-        <p className="max-w-sm text-center text-sm font-semibold text-red-600">{error}</p>
-        <p className="mt-2 max-w-sm text-center text-xs text-slate-500">
+        <p className="max-w-sm text-center text-sm font-semibold text-destructive">{error}</p>
+        <p className="mt-2 max-w-sm text-center text-xs text-surface/50">
           Check that camera access is allowed, or ask the researcher for help. (Researchers: add ?demo=1 to test without a camera.)
         </p>
       </div>
@@ -234,29 +235,26 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
   if (phase === "calibrating")
     return (
       <div data-gaze-ignore className={overlay}>
-        <div className="mb-20 max-w-md p-4 text-center">
-          <h2 className="mb-2 text-xl font-bold">Gaze calibration{attemptRef.current > 1 ? ` (attempt ${attemptRef.current})` : ""}</h2>
-          <p className="text-sm text-slate-600">
-            Look directly at each red dot and click it <strong>{GAZE_CONFIG.calibration.clicksPerPoint} times</strong>. Repeat for all 9 dots. Keep your head still.
+        <div aria-live="polite" className="glass-dark max-w-md rounded-3xl p-6 text-center">
+          <h2 className="text-xl font-semibold">Calibrate your gaze{attemptRef.current > 1 ? ` (attempt ${attemptRef.current})` : ""}</h2>
+          <p className="mt-2 text-sm text-surface/60">
+            Click each dot {GAZE_CONFIG.calibration.clicksPerPoint} times while looking at it. Keep your head still.
           </p>
         </div>
         {CALIBRATION_POINTS.map((pt) => {
           const count = clickCounts[pt.id] || 0;
-          const done = count >= GAZE_CONFIG.calibration.clicksPerPoint;
+          const max = GAZE_CONFIG.calibration.clicksPerPoint;
+          const done = count >= max;
           return (
             <button
               key={pt.id}
               onClick={(e) => handleCalibrateClick(pt, e)}
               disabled={done}
-              style={pt.style}
-              aria-label={`Calibration point ${pt.id}`}
-              className={`absolute flex h-10 w-10 items-center justify-center rounded-full border text-xs font-bold shadow transition-all ${
-                done
-                  ? "scale-90 border-emerald-600 bg-emerald-500 text-white opacity-60"
-                  : "cursor-pointer border-rose-700 bg-rose-600 text-white hover:scale-110 active:scale-95"
-              }`}
+              style={{ ...pt.style, background: done ? "var(--success)" : `color-mix(in oklab, var(--destructive) ${100 - Math.round((count / max) * 90)}%, var(--surface))` }}
+              aria-label={`Calibration point ${pt.id}, ${count} of ${max}`}
+              className="absolute grid h-8 w-8 place-items-center rounded-full text-[10px] font-bold text-surface transition hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-surface"
             >
-              {done ? "✓" : GAZE_CONFIG.calibration.clicksPerPoint - count}
+              {done ? "✓" : ""}
             </button>
           );
         })}
@@ -267,11 +265,11 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
     const p = VALIDATION_POINTS[Math.min(vIndex, VALIDATION_POINTS.length - 1)];
     return (
       <div data-gaze-ignore className={overlay}>
-        <p className="absolute top-10 text-sm text-slate-600">
+        <p className="absolute top-10 text-sm text-surface/60">
           Checking accuracy — just look at the dot ({Math.min(vIndex + 1, VALIDATION_POINTS.length)}/{VALIDATION_POINTS.length}). Don’t click.
         </p>
         <div
-          className="absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-600 ring-4 ring-sky-200"
+          className="absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-destructive ring-4 ring-surface/30"
           style={{ left: `${p.xPct}%`, top: `${p.yPct}%` }}
         />
       </div>
@@ -282,21 +280,21 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
     const canForce = attemptRef.current >= GAZE_CONFIG.calibration.forceContinueAfterAttempts;
     return (
       <div data-gaze-ignore className={overlay}>
-        <div className="max-w-sm p-4 text-center">
+        <div className="glass-dark max-w-sm rounded-3xl p-8 text-center">
           <h2 className="mb-2 text-xl font-bold">{result?.accepted ? "Calibration complete" : "Accuracy too low"}</h2>
-          <p className="mb-6 text-sm text-slate-600">
+          <p className="mb-6 text-sm text-surface/60">
             {result?.accepted
               ? `Average error about ${result.meanErrorPx}px. You’re ready to continue.`
               : `Average error ${result?.meanErrorPx ?? "unknown"}px. Try better lighting, sit closer, keep your head still, and recalibrate.`}
           </p>
           <div className="flex justify-center gap-3">
             {result?.accepted ? (
-              <button onClick={proceed} className="rounded-full bg-slate-900 px-6 py-2 text-sm font-semibold text-white">Continue</button>
+              <button onClick={proceed} className="pill bg-surface px-6 py-3 text-sm font-semibold text-ink">Continue</button>
             ) : (
               <>
-                <button onClick={recalibrate} className="rounded-full bg-slate-900 px-6 py-2 text-sm font-semibold text-white">Recalibrate</button>
+                <button onClick={recalibrate} className="pill bg-surface px-6 py-3 text-sm font-semibold text-ink">Recalibrate</button>
                 {canForce && (
-                  <button onClick={proceed} className="rounded-full border border-slate-300 px-6 py-2 text-sm font-semibold text-slate-700">Continue anyway</button>
+                  <button onClick={proceed} className="pill border border-surface/30 px-6 py-3 text-sm font-semibold text-surface">Continue anyway</button>
                 )}
               </>
             )}
