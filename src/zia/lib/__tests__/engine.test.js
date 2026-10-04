@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { replay } from "../replay.js";
+import { createEngine } from "../engine.js";
+import { createAdaptiveStore } from "../adaptiveStore.js";
 import { computeLayout } from "../layout.js";
 import { summarize, labelGateDecisions, packageCorpus } from "../corpus.js";
 
@@ -122,5 +124,26 @@ describe("engine — end to end (replayed, no DOM/webcam)", () => {
     const a = replay({ mode: "adaptive", layout, samples: scanThenDwell(6000) }).events;
     const b = replay({ mode: "adaptive", layout, samples: scanThenDwell(6000) }).events;
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+
+  it("live heartbeat ticks interleaved with fresh samples do not break card transitions (browser timing)", () => {
+    // useZiaEngine ticks every 100ms while samples arrive at ~15–30Hz; the tick must not act as a 'no target' sample
+    const adaptive = createAdaptiveStore();
+    const events = [];
+    const engine = createEngine({ emit: (type, p, t) => events.push({ type, t, ...p }), adaptive, mode: "adaptive" });
+    engine.setLayout(layout);
+    let nextTick = 0;
+    const seq = [["c0", 0, 500], ["c1", 500, 1000], ["c2", 1000, 1500], ["c3", 1500, 6000]];
+    for (const [id, a, b] of seq)
+      for (let t = a; t < b; t += 66) {
+        while (nextTick <= t) engine.tick((nextTick += 100) - 1);
+        engine.onSample({ t, x: 300, y: 300, hit: on(id) });
+      }
+    expect(of(events, "aoi_visit").map((v) => v.aoiId)).toEqual(["c0", "c1", "c2"]);
+    expect(adaptive.openCardId()).toBe("c3");
+    // and when samples really stop, the tick still closes the visit and retracts the panel
+    for (let t = 6000; t <= 9000; t += 100) engine.tick(t);
+    expect(of(events, "aoi_visit").map((v) => v.aoiId)).toContain("c3");
+    expect(adaptive.openCardId()).toBeNull();
   });
 });

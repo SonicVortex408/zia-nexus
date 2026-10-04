@@ -41,8 +41,8 @@ export function createEngine({ emit, adaptive, mode = "adaptive", config = LOGIC
     return id ? { aoiType: C.cardType, aoiId: id } : hit;
   };
 
-  function open(cardId, t, reason) {
-    adaptive.set(cardId, "expanded");
+  function open(cardId, t, reason, why) {
+    adaptive.set(cardId, "expanded", why);
     gate.noteReveal(cardId, t);
     lastOnOpenT = t;
     emit("ui", { action: "expand", aoiId: cardId, reason }, t); // host UIAction
@@ -106,7 +106,9 @@ export function createEngine({ emit, adaptive, mode = "adaptive", config = LOGIC
       emit("gate", decision, t);
     }
     if (decision.action === "reveal")
-      open(currentCardId, t, `gate_ok intent=${ctx.intent} strategy=${strategy.label}(${strategy.confidence.toFixed(2)}) fixation=${Math.round(ctx.fixationMs)}ms cumulative=${Math.round(cum)}ms deltaMin=${cost.deltaMin.toFixed(2)}s`);
+      open(currentCardId, t, `gate_ok intent=${ctx.intent} strategy=${strategy.label}(${strategy.confidence.toFixed(2)}) fixation=${Math.round(ctx.fixationMs)}ms cumulative=${Math.round(cum)}ms deltaMin=${cost.deltaMin.toFixed(2)}s`, {
+        source: "gaze", intent: ctx.intent, strategy: strategy.label, fixationMs: Math.round(ctx.fixationMs), cumulativeMs: Math.round(cum),
+      });
   }
 
   function onSample({ t, x, y, rawX, rawY, hit }) {
@@ -129,8 +131,12 @@ export function createEngine({ emit, adaptive, mode = "adaptive", config = LOGIC
 
   /** Called on a timer so dwell/visits close and panels retract even when samples stop. */
   function tick(t) {
-    for (const e of dwell.step(null, t)) emit("dwell", { kind: "end", aoiType: e.target.aoiType, aoiId: e.target.aoiId, dwellMs: e.dwellMs }, e.t);
-    for (const v of scan.update(null, t)) emit("aoi_visit", v, v.end);
+    // Only a STALE stream means "no target". Feeding null between fresh samples resets the scanpath's pending
+    // switch every heartbeat (100ms < 120ms grace), so card-to-card transitions would never register live.
+    if (t - lastSampleT >= C.staleSampleMs) {
+      for (const e of dwell.step(null, t)) emit("dwell", { kind: "end", aoiType: e.target.aoiType, aoiId: e.target.aoiId, dwellMs: e.dwellMs }, e.t);
+      for (const v of scan.update(null, t)) emit("aoi_visit", v, v.end);
+    }
     if (t - lastEvalT >= gazeConfig.evalEveryMs) {
       lastEvalT = t;
       evaluate(t);
