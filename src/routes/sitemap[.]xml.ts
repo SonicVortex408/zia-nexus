@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 
-const BASE_URL = "https://id-preview--b2553a03-2f65-4cf0-9771-c59a472892fc.lovable.app";
+const BASE_URL = (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
 interface SitemapEntry {
   path: string;
