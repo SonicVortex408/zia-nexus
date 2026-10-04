@@ -48,7 +48,7 @@ export function PageShell({ children, eyebrow, title, intro }: { children: React
   );
 }
 
-export const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-ink/85 disabled:opacity-50";
-export const btnOutline = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border bg-surface-elevated px-6 text-sm font-semibold text-ink hover:bg-muted";
+export const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-ink/85 disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
+export const btnOutline = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border bg-surface-elevated px-6 text-sm font-semibold text-ink hover:bg-muted disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
 export const card = "rounded-2xl bg-surface-elevated p-6 ring-1 ring-border";
 export const input = "h-11 w-full rounded-xl bg-surface px-4 text-sm text-ink ring-1 ring-border focus:outline-none focus:ring-2 focus:ring-brand/40";

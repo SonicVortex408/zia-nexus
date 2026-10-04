@@ -19,7 +19,7 @@ export function GazeProvider({ children }: { children: ReactNode }) {
   useEffect(() => { const off = gazeBus.subscribe((s: GazeSample) => { latest.current = s; }); return () => { off(); }; }, []);
   return (
     <GazeContext.Provider value={latest}>
-      {demo && <span role="status" className="fixed right-3 top-3 z-[110] rounded-full bg-rating px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-ink shadow">Demo mode</span>}
+      {demo && <span role="status" data-gaze-ignore className="pointer-events-none fixed bottom-12 left-4 z-40 rounded-full bg-rating px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-ink shadow">Demo mode</span>}
       {children}
     </GazeContext.Provider>
   );

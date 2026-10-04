@@ -16,10 +16,32 @@ export function readStudy(): StudySession {
   if (typeof window === "undefined") return {};
   try { return JSON.parse(localStorage.getItem(KEY) ?? "{}"); } catch { return {}; }
 }
+export const STUDY_CHANGE_EVENT = "nexus:study-change";
 export function writeStudy(patch: Partial<StudySession>) {
   const next = { ...readStudy(), ...patch };
   localStorage.setItem(KEY, JSON.stringify(next));
+  window.dispatchEvent(new Event(STUDY_CHANGE_EVENT)); // task page and pinned checklist stay in sync
   return next;
+}
+/** Re-run fn whenever the study session changes (this tab or another). */
+export function subscribeStudy(fn: () => void) {
+  const onStorage = (e: StorageEvent) => { if (e.key === KEY) fn(); };
+  window.addEventListener(STUDY_CHANGE_EVENT, fn);
+  window.addEventListener("storage", onStorage);
+  return () => { window.removeEventListener(STUDY_CHANGE_EVENT, fn); window.removeEventListener("storage", onStorage); };
+}
+
+/**
+ * Lab-machine participant counter. Survives "Delete my data" on purpose (it holds no personal data), so the next
+ * participant on this machine gets the next number and counterbalancing keeps alternating arms.
+ */
+const COUNTER_KEY = "nexus.lab.lastParticipant";
+export const formatParticipantId = (n: number) => `P-${String(n).padStart(3, "0")}`;
+export function nextParticipantId() {
+  try { return formatParticipantId((parseInt(localStorage.getItem(COUNTER_KEY) ?? "0", 10) || 0) + 1); } catch { return formatParticipantId(1); }
+}
+export function claimParticipantNumber(n: number) {
+  try { if (n > (parseInt(localStorage.getItem(COUNTER_KEY) ?? "0", 10) || 0)) localStorage.setItem(COUNTER_KEY, String(n)); } catch { /* ignore */ }
 }
 
 /** LOGIC-SEAM: WebGazer — the explicit user gesture that permits camera startup. */

@@ -129,7 +129,13 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
         });
       })
       .catch((err) => {
-        if (!cancelled) setError(err?.message || "Could not start the eye tracker.");
+        if (cancelled) return;
+        const msg = String(err?.message || "");
+        // WebGazer downloads its face-tracking model from Google on first start; a network failure surfaces as "Failed to fetch"
+        if (/fetch|network|load/i.test(msg)) setError("Couldn't download the face-tracking model. Check the internet connection and reload this page.");
+        else if (/permission|notallowed|denied/i.test(msg)) setError("Camera access was blocked. Allow the camera for this site in the browser's address bar, then reload.");
+        else if (/notfound|device/i.test(msg)) setError("No camera was found. Connect a webcam and reload.");
+        else setError(msg || "Could not start the eye tracker.");
       });
 
     return () => {

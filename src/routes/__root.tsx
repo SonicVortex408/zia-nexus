@@ -14,6 +14,7 @@ import { StudyModeProvider } from "@/components/seams/StudyMode";
 import { GazeProvider } from "@/components/seams/GazeProvider";
 import { DebugOverlay } from "@/components/seams/DebugOverlay";
 import { ZiaHost } from "@/components/seams/ZiaHost";
+import { StudyTaskDock } from "@/components/site/StudyTaskDock";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -129,6 +130,7 @@ function RootComponent() {
         <GazeProvider>
           <Outlet />
           <ZiaHost />
+          <StudyTaskDock />
           <DebugOverlay />
           <Toaster />
         </GazeProvider>
