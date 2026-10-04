@@ -12,6 +12,7 @@ export const EVENT_TYPES = Object.freeze({
   GATE: "gate", // { cardId, action, reason, passed, inputs, thresholds }
   MORPH: "morph", // GSAP timing only: { cardId, phase:'start'|'complete'|'reverse' }
   UI: "ui", // { action, aoiId, reason, ... }  (host UIAction: expand/collapse/revert are emitted by the engine)
+  QUALITY: "quality", // { state:'ok'|'poor'|'lost', prev, reasons[], metrics }  live tracking quality (lib/quality)
 });
 
 const REQUIRED = {
@@ -25,6 +26,7 @@ const REQUIRED = {
   gate: ["cardId", "action", "reason"],
   morph: ["cardId", "phase"],
   ui: ["action", "aoiId", "reason"],
+  quality: ["state"],
 };
 
 export function validateEvent(e) {

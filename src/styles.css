@@ -272,3 +272,13 @@
 #webgazerVideoContainer,
 #webgazerFaceOverlay,
 #webgazerFaceFeedbackBox { display: none !important; }
+
+/* ZIA accessibility assist: applied only to a gaze reveal made during "struggle". The panel is an overlay,
+   so larger text and a WCAG 2.5.5 (44px) close target never move the card or its neighbours. */
+[data-aoi-type="product-details"][data-assist="1"] { font-size: 0.8125rem; line-height: 1.35; }
+[data-aoi-type="product-details"][data-assist="1"] [data-assist-target] {
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 0.5rem;
+  font-size: 0.8125rem;
+}

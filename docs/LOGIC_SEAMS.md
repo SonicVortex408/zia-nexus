@@ -18,11 +18,22 @@ The finished pipeline lives in `src/zia/` (see `src/zia/README.md`). Search for 
 | track | src/lib/telemetry.ts | Event queue | `(e: TelemetryEvent) => void` | Stamps + forwards to src/zia eventQueue | SearchBox, zia | WIRED |
 | trackUI | src/zia/lib/uiEvents.js | Event queue | `(action, payload) => event` | Logs + informs stage tracker | store, filters, cart, checkout, product, task, card | WIRED |
 | Study mode | src/components/seams/StudyMode.tsx → src/zia/lib/studyMode.js | Decision gate (input) | `assignStudyMode(participantNumber, {urlMode?, allowOverride?})` | Counterbalanced; first wins; override only researchers on setup | participant | WIRED |
+| Signal quality | src/zia/lib/quality.js, src/zia/hooks/useSignalQuality.js | WebGazer (health) | `createQualityMonitor(cfg)`, `useSignalQuality({enabled, demo}) → 'ok'\|'poor'\|'lost'` | Real; luminance from the hidden WebGazer video; logs `quality` events | ZiaRuntime → useZiaEngine quality, EyeTracker chip | WIRED |
+| Transparency cue | src/zia/hooks/useAdaptiveState.js (`useAdaptiveReason`) | Decision gate (consumer) | `(aoiId) => {source,intent,strategy,fixationMs,cumulativeMs} \| null` | "Shown because you looked here" + struggle assist inside the overlay panel | ProductCard | WIRED |
+| A/B analysis | src/zia/lib/analysis.js | Analytics | `analyzeStudy(events, {tasks})`, `participantsToCSV`, `comparisonsToCSV`, `gateRowsToCSV` | Real, pure; task criteria from `studyTaskCriteria` (src/lib/study.ts) | admin | WIRED |
 | Export / delete | src/zia/lib/runtime.js, corpus.js | Event queue | `exportCorpus(opts)`, `deleteMyData()`, `toNDJSON`, `summarize` | Real, browser-only | debrief, admin | WIRED |
 
 Removed (superseded by src/zia): `src/core/*`, `src/hooks/useGazeTracker.ts`, `src/components/site/CalibrationGrid.tsx`, `src/lib/calibration.ts`, calibrate `onPointCaptured`.
 
-## Seams changed
+## Seams changed (core completion)
+
+- `engine.tick` only treats the stream as "no target" once samples are stale (≥ `staleSampleMs`). Before, the 100 ms heartbeat reset the
+  scanpath's 120 ms switch grace between live samples, so card transitions never registered in the browser (replays without ticks hid it).
+- `?demo=1` is sticky for the browser session (`useDemoFlag`), so in-app navigation can no longer flip a demo run to real data.
+- `sus_submit` and the task events reach the corpus even after a reload (`ensureZiaStore` keeps the arm/demo context).
+- New event type `quality`; new UI action `sus_submit` (both additive in contracts.js and telemetry.types.ts).
+
+## Seams changed (earlier)
 
 - Added `// LOGIC-SEAM: WebGazer` at `src/lib/study.ts` for the explicit start event.
 - Added `// LOGIC-SEAM: WebGazer` at `src/components/seams/ZiaHost.tsx` for the route, consent, and user-gesture gate.

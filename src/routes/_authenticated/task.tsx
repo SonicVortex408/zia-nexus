@@ -5,6 +5,7 @@ import { PageShell, btn, btnOutline, card } from "@/components/site/PageShell";
 import { simpleMeta } from "@/lib/pages";
 import { FICTIONAL_NOTICE } from "@/config/siteContent";
 import { readStudy, studyTasks, writeStudy, type StudySession } from "@/lib/study";
+import { ensureZiaStore } from "@/lib/ziaData";
 
 export const Route = createFileRoute("/_authenticated/task")({
   head: () => simpleMeta("Study tasks", "Complete shopping tasks for the NEXUS study."),
@@ -17,6 +18,7 @@ function Tasks() {
   const update = (id: string, patch: { startedAt?: number; finishedAt?: number }) => {
     const next = { ...tasks, [id]: { ...tasks[id], ...patch } };
     setTasks(next); writeStudy({ tasks: next });
+    ensureZiaStore(); // task timings must reach the corpus even after a reload ended the camera session
     if (patch.startedAt) trackUI("task_start", { taskId: id });
     if (patch.finishedAt) trackUI("task_complete", { taskId: id, durationMs: patch.finishedAt - (tasks[id]?.startedAt ?? patch.finishedAt) });
   };

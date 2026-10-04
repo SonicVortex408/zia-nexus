@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, type MutableRefObject, type ReactNode } from "react";
-import { useSearchFlag } from "./StudyMode";
+import { useDemoFlag } from "./StudyMode";
 import { setTelemetryContext } from "@/lib/telemetry";
 import { gazeBus } from "@/zia/lib/gazeBus.js";
 
@@ -14,7 +14,7 @@ const GazeContext = createContext<MutableRefObject<GazeSample | null>>({ current
 // LOGIC-SEAM: WebGazer — WIRED. EyeTracker → Kalman → gazeBus; this ref only mirrors the bus for readers.
 export function GazeProvider({ children }: { children: ReactNode }) {
   const latest = useRef<GazeSample | null>(null);
-  const demo = useSearchFlag("demo") === "1";
+  const demo = useDemoFlag();
   useEffect(() => setTelemetryContext({ demo }), [demo]);
   useEffect(() => { const off = gazeBus.subscribe((s: GazeSample) => { latest.current = s; }); return () => { off(); }; }, []);
   return (

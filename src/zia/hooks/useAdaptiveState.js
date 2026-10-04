@@ -10,3 +10,15 @@ export function useAdaptiveState(aoiId) {
     () => "default"
   );
 }
+
+/**
+ * Why the engine expanded this card: { source:'gaze', intent, strategy, fixationMs, cumulativeMs } or null
+ * (null when collapsed or opened by the user). Drives the "because you looked here" cue.
+ */
+export function useAdaptiveReason(aoiId) {
+  return useSyncExternalStore(
+    (cb) => adaptiveStore.subscribe(aoiId, cb),
+    () => adaptiveStore.getMeta(aoiId),
+    () => null
+  );
+}

@@ -8,14 +8,16 @@
 import { useEffect, useState } from "react";
 import { EyeTracker } from "./EyeTracker.jsx";
 import { GazeDebugBar } from "./GazeDebugBar.jsx";
+import { GazeTrailOverlay } from "./GazeTrailOverlay.jsx";
 import { useZiaEngine } from "../../hooks/useZiaEngine.js";
+import { useSignalQuality } from "../../hooks/useSignalQuality.js";
 import { initRuntime } from "../../lib/runtime.js";
 import { track } from "../../lib/telemetry.js";
 
 export function ZiaRuntime({ enabled = true, mode = "adaptive", demo = false, participantId = null, catalogVersion = "1.0.0", onCalibrated }) {
   const [ready, setReady] = useState(false);
   const [calibrated, setCalibrated] = useState(false);
-  const [quality, setQuality] = useState("ok");
+  const [calibrationQuality, setCalibrationQuality] = useState("ok");
 
   useEffect(() => {
     if (!enabled) return;
@@ -24,20 +26,26 @@ export function ZiaRuntime({ enabled = true, mode = "adaptive", demo = false, pa
     setReady(true);
   }, [enabled, mode, demo, participantId, catalogVersion]);
 
+  // live signal quality (face lost, low light, jitter) pauses adaptation; a forced calibration keeps it off for good
+  const live = useSignalQuality({ enabled: enabled && ready && calibrated, demo });
+  const quality = calibrationQuality === "ok" ? live : calibrationQuality;
   useZiaEngine({ enabled: enabled && ready && calibrated, mode, demo, quality });
 
   if (!enabled || !ready) return null;
   return (
     <>
       <EyeTracker
+          quality={quality}
+          demo={demo}
           onCalibrationResult={(r) => track("calibration", r)}
           onCalibrated={(r) => {
-            setQuality(r.accepted ? "ok" : "poor"); // forced/inaccurate calibration: keep logging, disable adaptation
+            setCalibrationQuality(r.accepted ? "ok" : "poor"); // forced/inaccurate calibration: keep logging, disable adaptation
             setCalibrated(true);
             onCalibrated?.(r);
           }}
       />
       <GazeDebugBar />
+      <GazeTrailOverlay />
     </>
   );
 }

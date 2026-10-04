@@ -6,9 +6,10 @@ Sources of truth: `src/lib/telemetry.types.ts` (TS + zod) and `src/zia/lib/contr
 catalogVersion, studyMode ("adaptive" | "static"), demo (boolean), plus sessionId and participantId from the ZIA runtime. Demo events are excluded from exports unless opted in.
 
 ## Event types
-session, calibration, gaze, aoi_visit, dwell, strategy, intent, gate, morph, ui — fields per `src/zia/lib/contracts.js`.
+session, calibration, gaze, aoi_visit, dwell, strategy, intent, gate, morph, ui, quality — fields per `src/zia/lib/contracts.js`.
 
 - IntentState: focus | struggle | abandon | idle | unknown.
-- UI actions (via `trackUI`): expand, collapse, reorder, highlight, revert, search_submit, search_suggestion_click, filter_change, sort_change, category_click, product_view, add_to_cart, wishlist_add, cart_open, checkout_start, checkout_step, details_open, details_dismiss, task_start, task_complete.
+- quality: { state: ok | poor | lost, prev, reasons: no_samples | low_rate | low_light | jitter | offscreen, metrics: { rateHz, jitterPx, offscreen, luma, n } }. Logged on every change; adaptation is paused while not ok. Lost tracking is never read as abandonment.
+- UI actions (via `trackUI`): expand, collapse, reorder, highlight, revert, search_submit, search_suggestion_click, filter_change, sort_change, category_click, product_view, add_to_cart, wishlist_add, cart_open, checkout_start, checkout_step, details_open, details_dismiss, task_start ({ taskId }), task_complete ({ taskId, durationMs }), sus_submit ({ score, answers }).
 
 Search keystrokes are never logged. Gaze data stays in this browser (localStorage); there is no server-side gaze storage.

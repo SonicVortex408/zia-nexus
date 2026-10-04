@@ -30,10 +30,16 @@ export function requestCalibrationStart() {
 /** Withdrawal: clears local telemetry, study session state, study mode and search history. */
 export function clearLocalResearchData() {
   ["nexus.study.v1", "nexus.telemetry.v1", "nexus.search.recent.v1"].forEach((k) => localStorage.removeItem(k));
-  try { sessionStorage.removeItem("nexus.studyMode.v1"); } catch { /* ignore */ }
+  try { ["nexus.studyMode.v1", "zia:demo"].forEach((k) => sessionStorage.removeItem(k)); } catch { /* ignore */ }
 }
 
 export const studyTasks = Object.entries(studyTaskTargets).map(([id, t]) => ({ id, title: t.title, hint: t.hint }));
+
+/** Success criterion per task for the A/B analysis: the correct product reached via this action. */
+const TASK_SUCCESS_ACTION: Record<string, "product_view" | "add_to_cart"> = { t3: "add_to_cart" };
+export const studyTaskCriteria = Object.fromEntries(
+  Object.entries(studyTaskTargets).map(([id, t]) => [id, { answers: t.answers, action: TASK_SUCCESS_ACTION[id] ?? "product_view" }]),
+);
 
 /** SUS score (0–100) from ten 1–5 answers. */
 export function susScore(answers: number[]) {

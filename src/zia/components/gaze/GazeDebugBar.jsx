@@ -10,7 +10,7 @@ export function GazeDebugBar() {
 
   useEffect(() => {
     if (!on) return;
-    const s = { gaze: "–", intent: "–", strategy: "–", gate: "–", morph: "–" };
+    const s = { gaze: "–", quality: "ok", intent: "–", strategy: "–", gate: "–", morph: "–" };
     let lastPaint = 0;
     const paint = () => {
       if (ref.current) ref.current.textContent = Object.entries(s).map(([k, v]) => `${k.padEnd(8)} ${v}`).join("\n");
@@ -18,6 +18,7 @@ export function GazeDebugBar() {
     return subscribeEvents((e) => {
       if (e.type === "gaze") s.gaze = `(${e.x},${e.y}) raw(${e.raw?.x},${e.raw?.y}) ${e.aoiId ?? "—"}`;
       if (e.type === "intent") s.intent = e.state;
+      if (e.type === "quality") s.quality = `${e.state}${e.reasons?.length ? ` (${e.reasons.join(",")})` : ""}`;
       if (e.type === "strategy") s.strategy = `${e.label}${e.held ? " (held)" : ""} ${(e.confidence ?? 0).toFixed(2)}`;
       if (e.type === "gate") s.gate = `${e.cardId} ${e.action}/${e.reason}${e.wouldReveal ? " (would reveal)" : ""}`;
       if (e.type === "ui" && ["expand", "collapse", "revert"].includes(e.action)) s.morph = `${e.aoiId} ${e.action} ${e.reason}`;
