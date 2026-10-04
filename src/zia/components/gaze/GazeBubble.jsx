@@ -2,29 +2,65 @@
 // Participant-visible gaze pointer: a transparent "bubble" with a black outline (white halo for dark backgrounds).
 // Its diameter reflects calibration accuracy (≈ the area the gaze could really be in), so it never over-promises.
 // Follows the fixation-stabilised point (lib/gazeCorrection) through a 1€ filter in rAF; never React state per
-// sample. Hidden with ?bubble=0.
+// sample. Toggled with the button in the gaze status chip (BubbleToggle) or ?bubble=0 / ?bubble=1; remembered for
+// the browser session and logged (session action "bubble"), since a visible pointer can change where people look.
 // Note for the study: a visible gaze cursor can change where people look — keep it identical across both arms,
 // or switch it off with ?bubble=0 for the formal sessions and mention the choice in the method section.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { gazeBus } from "../../lib/gazeBus.js";
 import { createOneEuroFilter } from "../../lib/gazeCorrection.js";
 import { GAZE_CONFIG } from "../../lib/config.js";
+import { track } from "../../lib/telemetry.js";
 
 const KEY = "zia:bubble";
 
+// one shared on/off state for the bubble and its toggle button
+let visible = null;
+const subs = new Set();
+function readVisible() {
+  if (visible !== null) return visible;
+  if (typeof window === "undefined") return false;
+  const q = new URLSearchParams(window.location.search).get("bubble");
+  try {
+    if (q === "0" || q === "1") sessionStorage.setItem(KEY, q);
+    visible = sessionStorage.getItem(KEY) !== "0";
+  } catch {
+    visible = q !== "0";
+  }
+  return visible;
+}
+export function setBubbleVisible(on) {
+  visible = on;
+  try { sessionStorage.setItem(KEY, on ? "1" : "0"); } catch { /* ignore */ }
+  track("session", { action: "bubble", on });
+  subs.forEach((fn) => fn());
+}
+export function useBubbleVisible() {
+  return useSyncExternalStore((fn) => { subs.add(fn); return () => subs.delete(fn); }, readVisible, () => false);
+}
+
+/** Small button for the status chip: shows / hides the gaze bubble. */
+export function BubbleToggle() {
+  const on = useBubbleVisible();
+  const Icon = on ? Eye : EyeOff;
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => setBubbleVisible(!on)}
+      title={on ? "Hide the gaze bubble" : "Show the gaze bubble"}
+      className="pointer-events-auto -my-0.5 -mr-1.5 inline-flex items-center gap-1 rounded-full bg-surface/15 px-2 py-0.5 font-sans text-[11px] font-semibold text-surface hover:bg-surface/25 focus-visible:outline-2 focus-visible:outline-surface"
+    >
+      <Icon aria-hidden className="h-3.5 w-3.5" />
+      {on ? "Bubble on" : "Bubble off"}
+    </button>
+  );
+}
+
 export function GazeBubble({ errorPx = 60, quality = "ok" }) {
   const ref = useRef(null);
-  const [on, setOn] = useState(false);
-
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("bubble");
-    try {
-      if (q === "0" || q === "1") sessionStorage.setItem(KEY, q);
-      setOn(sessionStorage.getItem(KEY) !== "0");
-    } catch {
-      setOn(q !== "0");
-    }
-  }, []);
+  const on = useBubbleVisible();
 
   useEffect(() => {
     if (!on) return;

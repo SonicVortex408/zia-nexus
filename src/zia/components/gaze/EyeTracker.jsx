@@ -1,5 +1,6 @@
 "use client";
 
+import { BubbleToggle } from "./GazeBubble.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { GazeSmoother } from "../../lib/kalman.js";
 import { gazeBus } from "../../lib/gazeBus.js";
@@ -431,14 +432,13 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
     );
   }
 
-  // active: tiny non-interactive status chip
+  // active: tiny status chip (only the bubble toggle inside it is clickable)
   return (
     <div
       data-gaze-ignore
-      role="status"
-      aria-live="polite"
-      className="pointer-events-none fixed bottom-4 left-4 z-50 rounded-full bg-ink/85 px-3 py-1 font-mono text-[11px] text-surface"
+      className="pointer-events-none fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-full bg-ink/85 px-3 py-1 font-mono text-[11px] text-surface"
     >
+      <span role="status" aria-live="polite">
       {demo
         ? "DEMO · mouse as gaze"
         : quality === "lost"
@@ -448,6 +448,8 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
             : quality === "poor"
             ? "Gaze paused · low tracking quality"
             : `Gaze on · ±${result?.meanErrorPx ?? "?"}px`}
+      </span>
+      <BubbleToggle />
     </div>
   );
 }
