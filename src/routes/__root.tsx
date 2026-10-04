@@ -14,6 +14,8 @@ import { StudyModeProvider } from "@/components/seams/StudyMode";
 import { GazeProvider } from "@/components/seams/GazeProvider";
 import { DebugOverlay } from "@/components/seams/DebugOverlay";
 import { ZiaHost } from "@/components/seams/ZiaHost";
+import { RoleStamp } from "@/components/seams/RoleStamp";
+import { A11yPrefs } from "@/components/seams/A11yPrefs";
 import { StudyTaskDock } from "@/components/site/StudyTaskDock";
 import { CompareTray } from "@/components/commerce/CompareTray";
 import { ResumeCard } from "@/components/commerce/ResumeCard";
@@ -135,6 +137,8 @@ function RootComponent() {
       <StudyModeProvider>
         <GazeProvider>
           <Outlet />
+          <RoleStamp />
+          <A11yPrefs />
           <ZiaHost />
           <StudyTaskDock />
           <CompareTray />

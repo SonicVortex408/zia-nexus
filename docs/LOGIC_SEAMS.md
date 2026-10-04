@@ -99,3 +99,12 @@ Removed (superseded by src/zia): `src/core/*`, `src/hooks/useGazeTracker.ts`, `s
 - Adaptive state is still read only through `useAdaptiveState`; no UI writes adaptive state directly.
 - No new telemetry event is emitted through `track()` by this change.
 - `src/zia/` is unchanged.
+
+## Roles (researcher and participant)
+- Both roles take the same study flow (consent → participant setup → calibration → tasks) and get every feature of
+  their arm. AccountBar shows "My study" / "Try the study" for both; researchers also get the Dashboard (server-checked).
+- Researchers can pick the arm and run without a camera on the setup page. `RoleStamp` puts `role` on every event;
+  the dashboard leaves researcher sessions out of the arm comparison unless "Include researcher test sessions" is ticked.
+- Accessibility settings (`lib/a11yPrefs.ts`, applied by `A11yPrefs`) work on every page for both roles. "Turn off
+  adaptive UI" makes the session behave as static and logs `adaptive_opt_out`; analysis sets that participant aside.
+- Consent is versioned (`CONSENT_VERSION` in lib/study.ts). An older agreement must be renewed before the camera starts.

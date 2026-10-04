@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { a11yPrefs } from "@/lib/a11yPrefs";
 import { ShoppingBag, User, Menu, X, Filter, Crosshair } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
@@ -13,7 +14,7 @@ import { FilterSidebar, PriceChecks, SortSelect } from "@/components/commerce/Ca
 import { SearchBox } from "@/components/commerce/SearchBox";
 import { AccountBar } from "@/components/AccountBar";
 import { Button } from "@/components/ui/button";
-import { readStudy } from "@/lib/study";
+import { hasCurrentConsent, readStudy } from "@/lib/study";
 import { registerFilterTarget } from "@/lib/filterSuggest";
 import { orderByInterest, startInterestTracking } from "@/lib/interest";
 import { readStoredStudyMode } from "@/components/seams/StudyMode";
@@ -42,7 +43,7 @@ function MarketplaceHome() {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<CatalogFilterState>(defaultFilters);
   const [hasConsent, setHasConsent] = useState(false);
-  useEffect(() => setHasConsent(Boolean(readStudy().consentAt)), []);
+  useEffect(() => setHasConsent(hasCurrentConsent(readStudy())), []);
   const cartCount = useStore(selectCartCount);
   const setQuery = (next: string) => void navigate({ to: ".", search: { q: next }, replace: true });
 
@@ -53,7 +54,7 @@ function MarketplaceHome() {
   // Between-page personalisation: decided ONCE on entering the page (never reshuffles what is on screen).
   const [personal] = useState(() => { startInterestTracking(); return orderByInterest(catalog); });
   const [useDefaultOrder, setUseDefaultOrder] = useState(false);
-  const adaptive = readStoredStudyMode() !== "static";
+  const adaptive = readStoredStudyMode() !== "static" && !a11yPrefs.get().adaptiveOff;
   const reorder = personal.personalised && adaptive && !useDefaultOrder;
   useEffect(() => {
     if (personal.personalised) track("assist", { kind: "reorder", reason: "page_entry", applied: adaptive, scope: "shop", detail: `Products like the ${personal.topic}s you looked at come first.` });

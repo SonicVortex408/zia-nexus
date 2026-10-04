@@ -5,6 +5,8 @@ export const CALIBRATION_START_EVENT = "nexus:calibration-start";
 
 export interface StudySession {
   consentAt?: string;
+  consentVersion?: string; // which consent text was agreed to
+  consentRole?: "researcher" | "participant";
   calibratedAt?: string;
   participantId?: string;
   tasks?: Record<string, { startedAt?: number; finishedAt?: number }>;
@@ -15,6 +17,17 @@ export interface StudySession {
 export function readStudy(): StudySession {
   if (typeof window === "undefined") return {};
   try { return JSON.parse(localStorage.getItem(KEY) ?? "{}"); } catch { return {}; }
+}
+/** Bump when the consent text changes materially: earlier agreements must be renewed before the camera starts. */
+export const CONSENT_VERSION = "2";
+export const hasCurrentConsent = (s: StudySession = readStudy()) => Boolean(s.consentAt) && s.consentVersion === CONSENT_VERSION;
+
+/** Where "My study" continues from, the same for researchers and participants. */
+export function nextStudyStep(s: StudySession = readStudy()): "/consent" | "/participant" | "/calibrate" | "/task" {
+  if (!hasCurrentConsent(s)) return "/consent";
+  if (!s.participantId) return "/participant";
+  if (!s.calibratedAt) return "/calibrate";
+  return "/task";
 }
 export const STUDY_CHANGE_EVENT = "nexus:study-change";
 export function writeStudy(patch: Partial<StudySession>) {

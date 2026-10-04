@@ -295,3 +295,7 @@
 
 /* Reading assist: sustained reading inside an open details panel enlarges its text (overlay — no layout shift). */
 [data-aoi-type="product-details"][data-reading="1"] { font-size: 0.875rem; line-height: 1.45; max-height: calc(100% - 3.5rem); overflow-y: auto; transition: font-size 300ms ease; }
+
+/* Accessibility: larger hit targets (settings) — WCAG 2.5.5 target size 44 × 44 px */
+.a11y-large-targets :is(button, [role="button"], a[class*="rounded"], select, input[type="checkbox"], input[type="radio"]) { min-height: 44px; min-width: 44px; }
+.a11y-large-targets :is(input[type="checkbox"], input[type="radio"]) { min-height: 24px; min-width: 24px; }

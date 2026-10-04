@@ -161,10 +161,11 @@ const isUI = (e, action) => e.type === "ui" && e.action === action;
  * tasks: { [taskId]: { answers: string[], action?: 'product_view' | 'add_to_cart' } }
  * Returns one row per participant (participantId, else sessionId).
  */
-export function participantRows(events, { tasks = {}, includeDemo = false } = {}) {
+export function participantRows(events, { tasks = {}, includeDemo = false, includeResearcher = false } = {}) {
   const groups = new Map();
   for (const e of events) {
     if (!includeDemo && e.demo) continue;
+    if (!includeResearcher && e.role === "researcher") continue;
     const id = e.participantId ?? e.sessionId;
     if (!id) continue;
     if (!groups.has(id)) groups.set(id, []);
@@ -175,7 +176,9 @@ export function participantRows(events, { tasks = {}, includeDemo = false } = {}
     evs.sort((a, b) => time(a) - time(b));
     const modes = {};
     for (const e of evs) if (e.studyMode) modes[e.studyMode] = (modes[e.studyMode] || 0) + 1;
-    const arm = Object.entries(modes).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "unknown";
+    // a participant who switched adaptive help off (accessibility settings) is set aside, not counted as static
+    const optedOut = evs.some((e) => e.type === "session" && e.action === "adaptive_opt_out" && e.on);
+    const arm = optedOut ? "opted_out" : Object.entries(modes).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "unknown";
 
     const taskRows = {};
     for (const [taskId, spec] of Object.entries(tasks)) {
@@ -247,11 +250,11 @@ export function analyzeStudy(events, opts = {}) {
   comparisons.push(numericComparison("success rate", col(A, (r) => r.successRate), col(S, (r) => r.successRate)));
   comparisons.push(numericComparison("SUS", col(A, (r) => r.sus), col(S, (r) => r.sus)));
 
-  const armEvents = (arm) => events.filter((e) => e.studyMode === arm && (opts.includeDemo || !e.demo));
+  const armEvents = (arm) => events.filter((e) => e.studyMode === arm && (opts.includeDemo || !e.demo) && (opts.includeResearcher || e.role !== "researcher"));
   return {
     generatedAt: new Date().toISOString(),
     participants: rows,
-    arms: { adaptive: A.length, static: S.length, unknown: rows.length - A.length - S.length },
+    arms: { adaptive: A.length, static: S.length, optedOut: by("opted_out").length, unknown: rows.length - A.length - S.length - by("opted_out").length },
     comparisons,
     adaptation: { adaptive: summarize(armEvents("adaptive")), static: summarize(armEvents("static")) },
     notes: [
@@ -259,6 +262,8 @@ export function analyzeStudy(events, opts = {}) {
       "Errors = product pages viewed or items added that are not a correct answer, between task start and finish.",
       "With n < 20 per arm prefer Mann–Whitney U and effect sizes; Welch t is reported for completeness.",
       "Static-arm 'wouldReveal' counts are shadow-mode counterfactuals and never changed the UI.",
+      "Participants who turned adaptive UI off in the accessibility settings are listed as opted_out and left out of both arms.",
+      "Researcher test sessions (role = researcher) are left out unless includeResearcher is set.",
     ],
   };
 }

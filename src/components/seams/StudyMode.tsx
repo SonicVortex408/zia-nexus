@@ -3,6 +3,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { setTelemetryContext } from "@/lib/telemetry";
 import type { StudyMode } from "@/lib/telemetry.types";
 import { assignStudyMode as ziaAssign } from "@/zia/lib/studyMode.js";
+import { useA11yPrefs } from "@/lib/a11yPrefs";
 
 export type { StudyMode };
 const KEY = "zia:studyMode"; // same key as src/zia/lib/studyMode.js
@@ -52,7 +53,10 @@ export function assignStudyMode(participantNumber: number, opts: { urlMode?: str
 }
 
 export function StudyModeProvider({ children }: { children: ReactNode }) {
-  const [mode, setMode] = useState<StudyMode>("adaptive");
+  const [assigned, setMode] = useState<StudyMode>("adaptive");
+  // "Turn off adaptive UI" (accessibility settings): the session behaves as the static baseline from then on
+  const optOut = useA11yPrefs().adaptiveOff;
+  const mode: StudyMode = optOut ? "static" : assigned;
   useEffect(() => {
     const sync = () => setMode(readStoredStudyMode() ?? "adaptive");
     sync();

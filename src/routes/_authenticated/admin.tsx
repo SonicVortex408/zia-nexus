@@ -34,6 +34,7 @@ function Dashboard() {
   const summaryFn = useServerFn(getResearchSummary);
   const { data } = useQuery({ queryKey: ["research-summary"], queryFn: () => summaryFn() });
   const [includeDemo, setIncludeDemo] = useState(false);
+  const [includeResearcher, setIncludeResearcher] = useState(false);
   const [summary, setSummary] = useState<ReturnType<typeof summarize> | null>(null);
   const exportLocal = () => {
     ensureZiaStore();
@@ -51,6 +52,8 @@ function Dashboard() {
           <h2 className="font-semibold text-ink">Export this browser's corpus</h2>
           <p className="mt-2 text-sm text-muted-foreground">Exports recordings stored in this browser. Demo sessions are excluded unless you include them; every event is labelled with demo true/false.</p>
           <label className="mt-3 flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={includeDemo} onChange={(e) => setIncludeDemo(e.target.checked)} />Include demo sessions</label>
+          <label className="mt-1 flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={includeResearcher} onChange={(e) => setIncludeResearcher(e.target.checked)} />Include researcher test sessions in the analysis</label>
+          <p className="mt-1 text-xs text-muted-foreground">Exports include researcher sessions; every event is labelled with demo and role.</p>
           <button className={`${btnOutline} mt-3`} onClick={exportLocal}>Export this browser's corpus (NDJSON)</button>
           {summary && (
             <dl className="mt-3 grid grid-cols-2 gap-1 text-xs text-ink-muted">
@@ -62,7 +65,7 @@ function Dashboard() {
           )}
         </div>
       </div>
-      <ArmComparison includeDemo={includeDemo} />
+      <ArmComparison includeDemo={includeDemo} includeResearcher={includeResearcher} />
     </PageShell>
   );
 }
@@ -73,7 +76,7 @@ const fmt = (v: number | null | undefined, d = 2) => (v == null || !Number.isFin
 const fmtP = (p: number | null | undefined) => (p == null ? "—" : p < 0.001 ? "<.001" : p.toFixed(3));
 
 /** Adaptive vs static: task time, success, errors and SUS, from this browser and/or imported NDJSON exports. */
-function ArmComparison({ includeDemo }: { includeDemo: boolean }) {
+function ArmComparison({ includeDemo, includeResearcher }: { includeDemo: boolean; includeResearcher: boolean }) {
   const [imported, setImported] = useState<{ name: string; events: object[] }[]>([]);
   const [useLocal, setUseLocal] = useState(true);
   const [report, setReport] = useState<Report | null>(null);
@@ -90,7 +93,7 @@ function ArmComparison({ includeDemo }: { includeDemo: boolean }) {
     if (useLocal) { ensureZiaStore(); local = exportCorpus({ includeDemo })?.events ?? []; }
     const all = mergeEvents(local, ...imported.map((f) => f.events));
     setEvents(all);
-    setReport(analyzeStudy(all, { tasks: studyTaskCriteria, includeDemo }));
+    setReport(analyzeStudy(all, { tasks: studyTaskCriteria, includeDemo, includeResearcher }));
   };
   const stamp = () => new Date().toISOString().slice(0, 10);
   const rowLabel = (c: Comparison) =>
@@ -110,7 +113,7 @@ function ArmComparison({ includeDemo }: { includeDemo: boolean }) {
       {imported.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Imported: {imported.map((f) => `${f.name} (${f.events.length})`).join(", ")} · <button className="underline" onClick={() => setImported([])}>clear</button></p>}
       {report && (
         <div className="mt-4 space-y-4">
-          <p className="text-sm text-ink-muted">{report.participants.length} participants · adaptive {report.arms.adaptive} · static {report.arms.static}{report.arms.unknown ? ` · unassigned ${report.arms.unknown}` : ""} · {events.length} events</p>
+          <p className="text-sm text-ink-muted">{report.participants.length} participants · adaptive {report.arms.adaptive} · static {report.arms.static}{report.arms.optedOut ? ` · opted out of adaptive UI ${report.arms.optedOut}` : ""}{report.arms.unknown ? ` · unassigned ${report.arms.unknown}` : ""} · {events.length} events</p>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-xs">
               <thead className="text-muted-foreground"><tr><th className="py-1 pr-3">Metric</th><th className="pr-3">Adaptive</th><th className="pr-3">Static</th><th className="pr-3">Test</th><th className="pr-3">p (MW / Welch)</th><th>Cohen's d</th></tr></thead>

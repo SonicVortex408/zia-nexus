@@ -1,4 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { a11yPrefs } from "@/lib/a11yPrefs";
 import { PageShell } from "@/components/site/PageShell";
 import { ProductGrid } from "@/components/site/ProductTile";
 import { categoryNav, productsForCategory } from "@/lib/catalog";
@@ -24,7 +25,7 @@ function CategoryPage() {
   const base = productsForCategory(slug);
   // Between-page personalisation, decided once on entering the page (adaptive arm only)
   const [personal] = useState(() => { startInterestTracking(); return orderByInterest(base); });
-  const adaptive = readStoredStudyMode() !== "static";
+  const adaptive = readStoredStudyMode() !== "static" && !a11yPrefs.get().adaptiveOff;
   const reorder = personal.personalised && adaptive;
   useEffect(() => {
     if (personal.personalised) track("assist", { kind: "reorder", reason: "page_entry", applied: adaptive, scope: `category:${slug}`, detail: `Products like the ${personal.topic}s you looked at come first.` });

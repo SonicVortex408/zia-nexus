@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { nextStudyStep, subscribeStudy } from "@/lib/study";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ClipboardList, FlaskConical, LogOut } from "lucide-react";
@@ -11,6 +12,8 @@ export function AccountBar() {
   const qc = useQueryClient();
   const [name, setName] = useState<string | null>(null);
   const { role, isResearcher } = useUserRole();
+  const [studyTo, setStudyTo] = useState<ReturnType<typeof nextStudyStep>>("/consent");
+  useEffect(() => { const sync = () => setStudyTo(nextStudyStep()); sync(); return subscribeStudy(sync); }, []);
 
   useEffect(() => {
     let active = true;
@@ -62,21 +65,23 @@ export function AccountBar() {
           </span>
         )}
       </span>
-      {isResearcher ? (
+      {/* both roles take the same study flow; researchers also get the dashboard */}
+      {role && (
+        <Link
+          to={studyTo}
+          className="flex h-7 items-center gap-1 rounded-full px-3 text-[11px] text-muted-foreground hover:text-foreground"
+        >
+          <ClipboardList className="h-3.5 w-3.5" /> {isResearcher ? "Try the study" : "My study"}
+        </Link>
+      )}
+      {isResearcher && (
         <Link
           to="/admin"
           className="flex h-7 items-center gap-1 rounded-full px-3 text-[11px] font-semibold text-foreground hover:bg-secondary"
         >
           <FlaskConical className="h-3.5 w-3.5" /> Dashboard
         </Link>
-      ) : role ? (
-        <Link
-          to="/consent"
-          className="flex h-7 items-center gap-1 rounded-full px-3 text-[11px] text-muted-foreground hover:text-foreground"
-        >
-          <ClipboardList className="h-3.5 w-3.5" /> My study
-        </Link>
-      ) : null}
+      )}
       <Button
         onClick={signOut}
         variant="ghost"

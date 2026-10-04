@@ -65,8 +65,20 @@ describe("analyzeStudy", () => {
     const p4 = r.participants.find((p) => p.participantId === "P-004");
     expect(p4).toMatchObject({ arm: "static", sus: 60, errors: 4, successRate: 0 });
     expect(p4.tasks.t1.durationSec).toBe(46);
-    expect(r.arms).toEqual({ adaptive: 2, static: 2, unknown: 0 });
+    expect(r.arms).toEqual({ adaptive: 2, static: 2, optedOut: 0, unknown: 0 });
     expect(r.participants.find((p) => p.participantId === "P-001").reveals).toBe(1);
+  });
+  it("leaves researcher test runs out unless asked, and sets aside participants who turned adaptive UI off", () => {
+    const extra = [
+      ev("R-001", "adaptive", 5000, "session", { action: "start", role: "researcher" }),
+      ev("P-009", "adaptive", 5000, "session", { action: "start" }),
+      ev("P-009", "static", 6000, "session", { action: "adaptive_opt_out", on: true, assignedMode: "adaptive" }),
+    ];
+    const r = analyzeStudy([...events, ...extra], { tasks });
+    expect(r.participants.map((p) => p.participantId)).not.toContain("R-001");
+    expect(r.participants.find((p) => p.participantId === "P-009").arm).toBe("opted_out");
+    expect(r.arms).toMatchObject({ adaptive: 2, static: 2, optedOut: 1 });
+    expect(analyzeStudy([...events, ...extra], { tasks, includeResearcher: true }).participants.map((p) => p.participantId)).toContain("R-001");
   });
 
   it("compares arms per task and overall", () => {

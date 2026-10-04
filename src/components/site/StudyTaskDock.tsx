@@ -1,7 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Check, ChevronDown, ChevronUp, ClipboardList } from "lucide-react";
 import { useEffect, useState } from "react";
-import { readStudy, studyTasks, subscribeStudy, type StudySession } from "@/lib/study";
+import { hasCurrentConsent, readStudy, studyTasks, subscribeStudy, type StudySession } from "@/lib/study";
 import { activeTaskId, finishTask, startTask } from "@/lib/studyTasks";
 
 /** Pages where participants actually shop; the checklist follows them there so they never have to go back to /task. */
@@ -24,7 +24,7 @@ export function StudyTaskDock() {
   }, []);
 
   const tasks = study.tasks ?? {};
-  const inStudy = Boolean(study.consentAt && study.participantId && !study.sus);
+  const inStudy = Boolean(hasCurrentConsent(study) && study.participantId && !study.sus);
   if (!inStudy || !SHOPPING_ROUTES.some((r) => r.test(pathname))) return null;
 
   // cart/checkout: start collapsed so the order summary (and its hesitation help) stays visible

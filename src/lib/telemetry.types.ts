@@ -31,6 +31,8 @@ export interface TelemetryEnvelope {
   epochMs?: number;
   sessionId?: string | null;
   participantId?: string | null;
+  /** "researcher" sessions are excluded from the arm analysis unless asked for */
+  role?: "researcher" | "participant";
 }
 
 export interface GazeEvent extends TelemetryEnvelope {
@@ -107,6 +109,7 @@ const envelope = {
   schema: z.string().optional(),
   epochMs: z.number().finite().optional(),
   sessionId: z.string().nullable().optional(),
+  role: z.enum(["researcher", "participant"]).optional(),
   participantId: z.string().nullable().optional(),
 };
 const t = z.number().finite().nonnegative();

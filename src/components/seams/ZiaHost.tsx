@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { ZiaRuntime } from "@/zia/components/gaze/ZiaRuntime.jsx";
 import { CATALOG_VERSION } from "@/data/catalog";
-import { CALIBRATION_START_EVENT, readStudy, writeStudy } from "@/lib/study";
+import { CALIBRATION_START_EVENT, hasCurrentConsent, readStudy, writeStudy } from "@/lib/study";
 import { useDemoFlag, useStudyMode } from "./StudyMode";
 
 /** Routes where an already-running, calibrated session may continue. */
@@ -19,7 +19,7 @@ export function ZiaHost() {
   const [calibrationActive, setCalibrationActive] = useState(false);
   useEffect(() => {
     const s = readStudy();
-    setStudy({ consent: Boolean(s.consentAt), pid: s.participantId ?? null });
+    setStudy({ consent: hasCurrentConsent(s), pid: s.participantId ?? null });
   }, [pathname]);
   useEffect(() => {
     const start = () => setCameraRequested(true);

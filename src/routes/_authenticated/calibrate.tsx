@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { readStudy } from "@/lib/study";
+import { hasCurrentConsent, readStudy } from "@/lib/study";
 import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { requestCalibrationStart } from "@/lib/study";
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/calibrate")({
 /** Consent gate + instructions. The calibration dots and 5-dot accuracy check are drawn by ZiaRuntime (root layout). */
 function Calibrate() {
   const [consented, setConsented] = useState<boolean | null>(null);
-  useEffect(() => setConsented(Boolean(readStudy().consentAt)), []);
+  useEffect(() => setConsented(hasCurrentConsent(readStudy())), []);
 
   if (consented === null) return <main className="min-h-screen bg-ink" />;
   if (!consented) {

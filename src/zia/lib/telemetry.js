@@ -5,6 +5,7 @@ let ctx = {
   participantId: null,
   studyMode: "adaptive", // 'adaptive' | 'static'
   demo: false,
+  role: null, // "researcher" | "participant": researcher sessions are excluded from analysis by default
   catalogVersion: "1.0.0",
   epochBase: typeof performance !== "undefined" && performance.timeOrigin ? performance.timeOrigin : 0,
 };
@@ -49,6 +50,7 @@ export function track(type, payload = {}, t) {
     studyMode: ctx.studyMode,
     demo: ctx.demo,
     catalogVersion: ctx.catalogVersion,
+    ...(ctx.role ? { role: ctx.role } : {}),
   };
   try {
     sink?.(e);
