@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useEffect } from "react";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { z } from "zod";
-import heroAsset from "@/assets/hero-marketplace.jpg.asset.json";
+import heroImg from "@/assets/hero-marketplace.jpg";
 import { catalog, categories } from "@/lib/catalog";
 import { applyFilters, defaultFilters, type CatalogFilterState } from "@/lib/catalogFilters";
 import { searchCatalog } from "@/lib/search";
@@ -183,7 +183,7 @@ function MarketplaceHome() {
             <div className="order-1 lg:order-2 fade-up [animation-delay:100ms]">
               <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-muted ring-1 ring-border">
                 <img
-                  src={heroAsset.url}
+                  src={heroImg}
                   alt="Futuristic marketplace hero with premium tech products"
                   className="h-full w-full object-cover"
                   width={1200}

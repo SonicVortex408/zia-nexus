@@ -1,12 +1,12 @@
 /** UI helpers over the single catalog source (src/data/catalog.ts). No product data lives here. */
-import headphonesAsset from "@/assets/product-headphones.jpg.asset.json";
-import watchAsset from "@/assets/product-watch.jpg.asset.json";
-import speakerAsset from "@/assets/product-speaker.jpg.asset.json";
-import earbudsAsset from "@/assets/product-earbuds.jpg.asset.json";
-import laptopStandAsset from "@/assets/product-laptopstand.jpg.asset.json";
-import chargerAsset from "@/assets/product-charger.jpg.asset.json";
-import pouchAsset from "@/assets/product-pouch.jpg.asset.json";
-import keyboardAsset from "@/assets/product-keyboard.jpg.asset.json";
+import headphonesImg from "@/assets/product-headphones.jpg";
+import watchImg from "@/assets/product-watch.jpg";
+import speakerImg from "@/assets/product-speaker.jpg";
+import earbudsImg from "@/assets/product-earbuds.jpg";
+import laptopStandImg from "@/assets/product-laptopstand.jpg";
+import chargerImg from "@/assets/product-charger.jpg";
+import pouchImg from "@/assets/product-pouch.jpg";
+import keyboardImg from "@/assets/product-keyboard.jpg";
 import { catalog, getProduct } from "@/data/catalog";
 import type { CategoryId, ImageKey, Product, StockStatus } from "@/data/catalog.types";
 
@@ -16,8 +16,8 @@ export { catalog, getProduct };
 export type BadgeTone = "brand" | "success" | "warning" | "neutral";
 
 const images: Record<ImageKey, string> = {
-  headphones: headphonesAsset.url, watch: watchAsset.url, speaker: speakerAsset.url, earbuds: earbudsAsset.url,
-  laptopstand: laptopStandAsset.url, charger: chargerAsset.url, pouch: pouchAsset.url, keyboard: keyboardAsset.url,
+  headphones: headphonesImg, watch: watchImg, speaker: speakerImg, earbuds: earbudsImg,
+  laptopstand: laptopStandImg, charger: chargerImg, pouch: pouchImg, keyboard: keyboardImg,
 };
 export const productImage = (p: Product) => images[p.imageKey] ?? images.charger;
 
