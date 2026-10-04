@@ -9,6 +9,7 @@ import { trackUI } from "@/zia/lib/uiEvents.js";
 import { badgeClasses, badgeTone, primaryBadge, productImage, stockLabel, type Product } from "@/lib/catalog";
 import { store } from "@/lib/store";
 import { compare, insightsFor, useCompare } from "@/lib/insights";
+import { useAssist } from "@/zia/hooks/useAssist.js";
 
 /** The single product card used on shop, category, search, related items and wishlist. */
 export function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
@@ -28,6 +29,9 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
   const detailsId = `product-details-${product.id}`;
   const stats = insightsFor(product);
   const comparing = useCompare().includes(product.id);
+  // engine suggestion: this card is one of the cards the gaze is bouncing between (ring only — no layout change)
+  const assist = useAssist() as { kind: string; ids: string[] } | null;
+  const gazeCompared = assist?.kind === "compare" && assist.ids.includes(product.id);
   const badge = primaryBadge(product);
 
   useEffect(() => {
@@ -54,11 +58,17 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
       data-aoi-id={product.id}
       data-aoi-group={product.category}
       data-adaptive-state={adaptive}
+      data-gaze-compared={gazeCompared ? "1" : undefined}
       className="group relative flex flex-col rounded-2xl bg-surface-elevated p-3 ring-1 ring-border card-lift fade-up focus-within:ring-2 focus-within:ring-brand"
       style={{ animationDelay: `${Math.min(index, 12) * 60}ms` }}
     >
       <div data-morph="media" className="relative mb-4 aspect-square overflow-hidden rounded-xl bg-muted">
         <img data-morph="image" src={productImage(product)} alt={product.name} className="h-full w-full object-cover " loading="lazy" width={600} height={600} />
+        {gazeCompared && (
+          <span data-gaze-ignore className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full bg-ink px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-primary-foreground fade-up">
+            <Columns3 aria-hidden className="h-3 w-3" />Comparing
+          </span>
+        )}
         {badge && <span className={`absolute left-3 top-3 rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wider ${badgeClasses[badgeTone(product)]}`}>{badge}</span>}
         {/* Adaptive details: overlaid inside the fixed image box so expanding never shifts layout. */}
         <div

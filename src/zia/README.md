@@ -30,6 +30,7 @@ quality monitor (lib/quality): sample rate · jitter · off-screen · frame lumi
 | lib/layout.js | reading-order layout (needed by the search models) |
 | lib/scanpath.js, strategy.js, intent.js, stage.js | interpretation |
 | lib/costModel.js, gate.js | simulate-before-morph + explicit gating |
+| lib/comparison.js | A↔B↔A comparison detector → compare assist (fires before 'struggle') |
 | lib/engine.js | orchestrator (no DOM) |
 | lib/adaptiveStore.js, hooks/useAdaptiveState.js | state seam for cards |
 | hooks/useZiaEngine.js | browser adapter (layout, pointer, gaze) |

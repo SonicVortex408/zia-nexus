@@ -8,6 +8,7 @@ import { createIntentTracker } from "./intent.js";
 import { createStageTracker } from "./stage.js";
 import { predictDelta } from "./costModel.js";
 import { createGate } from "./gate.js";
+import { createComparisonDetector } from "./comparison.js";
 import { GAZE_CONFIG, LOGIC_CONFIG } from "./config.js";
 
 const ACTION_EVENTS = new Set(["click", "scroll", "keydown", "search_submit", "filter_change", "sort_change", "category_click", "add_to_cart", "wishlist_add", "product_view", "checkout_start"]);
@@ -19,6 +20,7 @@ export function createEngine({ emit, adaptive, assist = null, mode = "adaptive",
   const intent = createIntentTracker(C.intent);
   const stage = createStageTracker(C.stage);
   const gate = createGate(C.gate, C.stage);
+  const comparison = createComparisonDetector(C.comparison);
 
   let layout = { byId: {}, count: 0, groups: [] };
   let ctaRects = [];
@@ -55,6 +57,15 @@ export function createEngine({ emit, adaptive, assist = null, mode = "adaptive",
     emit("ui", { action: undone ? "revert" : "collapse", aoiId: cardId, reason: `close:${why}`, closeReason: why, falseTrigger: r.falseTrigger, openMs: r.openMs }, t);
   }
 
+  /** One compare suggestion per cooldown, whichever detector (A↔B pattern or struggle) gets there first. */
+  function suggestCompare(ids, reason, t, evidence) {
+    if (ids.length < 2 || t - lastAssistT < C.assist.cooldownMs) return;
+    lastAssistT = t;
+    const applied = mode === "adaptive" && quality === "ok";
+    if (applied) assist?.set({ kind: "compare", ids, reason, t });
+    emit("assist", { kind: "compare", ids, reason, applied, evidence }, t);
+  }
+
   function evaluate(t) {
     const intentCfg = C.intent;
     const short = scan.features(t, intentCfg.focusWindowMs, layout);
@@ -71,18 +82,13 @@ export function createEngine({ emit, adaptive, assist = null, mode = "adaptive",
       emit("strategy", { label: strategy.label, scores: strategy.scores, confidence: strategy.confidence, held: !!strategy.held, evidence: strategy.evidence }, t);
     }
     // Decision paralysis: on entering 'struggle', suggest comparing the cards the gaze keeps bouncing between.
-    if (ir.changed && ir.state === "struggle" && t - lastAssistT >= C.assist.cooldownMs) {
+    if (ir.changed && ir.state === "struggle") {
       const ids = Object.entries(long.dwellByCard)
         .filter(([, ms]) => ms >= C.assist.minCardDwellMs)
         .sort((a, b) => b[1] - a[1])
         .slice(0, C.assist.maxCards)
         .map(([id]) => id);
-      if (ids.length >= 2) {
-        lastAssistT = t;
-        const applied = mode === "adaptive" && quality === "ok";
-        if (applied) assist?.set({ kind: "compare", ids, reason: "struggle", t });
-        emit("assist", { kind: "compare", ids, reason: "struggle", applied, evidence: ir.evidence?.features }, t);
-      }
+      suggestCompare(ids, "struggle", t, ir.evidence?.features);
     }
     const stageNow = stage.current(t);
     const currentCardId = t - lastSampleT <= C.staleSampleMs ? lastCardId : null;
@@ -132,7 +138,13 @@ export function createEngine({ emit, adaptive, assist = null, mode = "adaptive",
       lastGazeLogT = t;
       emit("gaze", { x: Math.round(x), y: Math.round(y), raw: { x: Math.round(rawX ?? x), y: Math.round(rawY ?? y) }, aoiType: h?.aoiType ?? null, aoiId: h?.aoiId ?? null }, t); // host GazeEvent
     }
-    for (const v of scan.update(h, t)) emit("aoi_visit", v, v.end);
+    for (const v of scan.update(h, t)) {
+      emit("aoi_visit", v, v.end);
+      if (v.aoiType === C.cardType) {
+        const cmp = comparison.push(v);
+        if (cmp) suggestCompare(cmp.ids, "comparison", t, { switches: cmp.switches });
+      }
+    }
     for (const e of dwell.step(h, t))
       emit("dwell", { kind: e.type === "DWELL_CONFIRMED" ? "confirmed" : "end", aoiType: e.target.aoiType, aoiId: e.target.aoiId, dwellMs: e.dwellMs }, e.t);
     intent.feedSample({ t, onAOI: !!h });

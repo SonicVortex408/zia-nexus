@@ -53,3 +53,34 @@ describe("engine compare assist (decision paralysis)", () => {
     expect(a[0].applied).toBe(false);
   });
 });
+
+import { createComparisonDetector } from "../comparison.js";
+describe("A↔B comparison detector", () => {
+  const v = (id, start, ms = 500) => ({ aoiId: id, start, end: start + ms });
+  it("fires on A→B→A→B within the window, ordered by dwell", () => {
+    const d = createComparisonDetector(C.comparison);
+    expect(d.push(v("a", 0, 700))).toBeNull();
+    expect(d.push(v("b", 800))).toBeNull();
+    expect(d.push(v("a", 1400, 700))).toBeNull();
+    const r = d.push(v("b", 2200));
+    expect(r.ids).toEqual(["a", "b"]);
+    expect(r.switches).toBe(3);
+  });
+  it("does not fire on a serial scan or on glances shorter than minVisitMs", () => {
+    const d = createComparisonDetector(C.comparison);
+    expect(["a", "b", "c", "d", "e", "f"].map((id, i) => d.push(v(id, i * 600))).every((x) => x === null)).toBe(true);
+    const g = createComparisonDetector(C.comparison);
+    expect(["a", "b", "a", "b", "a"].map((id, i) => g.push(v(id, i * 200, 100))).every((x) => x === null)).toBe(true);
+  });
+  it("engine suggests the compared cards within seconds (before 'struggle')", () => {
+    const S = [];
+    let t = 0;
+    for (const id of ["c0", "c1", "c0", "c1", "c0"]) for (let k = 0; k < 14; k++) S.push({ t: (t += 50), x: 300, y: 300, hit: { aoiType: "product-card", aoiId: id } });
+    const layout = computeLayout(Array.from({ length: 8 }, (_, i) => ({ id: `c${i}`, top: 100 + Math.floor(i / 4) * 300, left: 50 + (i % 4) * 250, width: 200, height: 250 })));
+    const { events } = replay({ mode: "adaptive", layout, samples: S });
+    const a = events.find((e) => e.type === "assist");
+    expect(a).toMatchObject({ kind: "compare", reason: "comparison", applied: true });
+    expect(new Set(a.ids)).toEqual(new Set(["c0", "c1"]));
+    expect(a.t).toBeLessThan(4000);
+  });
+});

@@ -70,6 +70,10 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
   const [error, setError] = useState(null);
   const [demo, setDemo] = useState(false);
   const [clickCounts, setClickCounts] = useState({});
+  // calibration style: "auto" = follow the dot (no clicks, samples recorded while you look), "click" = classic
+  const [calMode, setCalMode] = useState("auto");
+  const [autoIdx, setAutoIdx] = useState(-1); // -1 = intro screen, 0..8 = current dot
+  const autoDotRef = useRef(null);
   const [vIndex, setVIndex] = useState(0);
   const [result, setResult] = useState(null);
 
@@ -176,22 +180,39 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
   }, [error]);
 
   // ---- calibration -----------------------------------------------------------
+  const startValidation = () => {
+    smootherRef.current?.reset();
+    stabRef.current.reset();
+    correctionRef.current = { ...IDENTITY }; // measure the uncorrected model, then fit
+    driftRef.current.reset();
+    validationErrs.current = [];
+    validationPts.current = [];
+    setVIndex(0);
+    setPhase("validating");
+  };
+
   const handleCalibrateClick = (pt, e) => {
     const r = e.currentTarget.getBoundingClientRect();
     window.webgazer?.recordScreenPosition?.(r.left + r.width / 2, r.top + r.height / 2, "click");
     const next = { ...clickCounts, [pt.id]: (clickCounts[pt.id] || 0) + 1 };
     setClickCounts(next);
-    if (CALIBRATION_POINTS.every((p) => (next[p.id] || 0) >= GAZE_CONFIG.calibration.clicksPerPoint)) {
-      smootherRef.current?.reset();
-      stabRef.current.reset();
-      correctionRef.current = { ...IDENTITY }; // measure the uncorrected model, then fit
-      driftRef.current.reset();
-      validationErrs.current = [];
-      validationPts.current = [];
-      setVIndex(0);
-      setPhase("validating");
-    }
+    if (CALIBRATION_POINTS.every((p) => (next[p.id] || 0) >= GAZE_CONFIG.calibration.clicksPerPoint)) startValidation();
   };
+
+  // ---- click-free calibration: each dot shrinks to pull the eye to its centre, then samples are recorded ------
+  useEffect(() => {
+    if (phase !== "calibrating" || calMode !== "auto" || autoIdx < 0) return;
+    if (autoIdx >= CALIBRATION_POINTS.length) return startValidation();
+    const A = GAZE_CONFIG.calibration.auto;
+    const timers = [];
+    for (let k = 0; k < A.samplesPerDot; k++)
+      timers.push(setTimeout(() => {
+        const r = autoDotRef.current?.getBoundingClientRect();
+        if (r) window.webgazer?.recordScreenPosition?.(r.left + r.width / 2, r.top + r.height / 2, "click");
+      }, A.settleMs + k * A.sampleEveryMs));
+    timers.push(setTimeout(() => setAutoIdx((i) => i + 1), A.settleMs + A.samplesPerDot * A.sampleEveryMs + 80));
+    return () => timers.forEach(clearTimeout);
+  }, [phase, calMode, autoIdx]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- validation: measure real on-screen error ------------------------------
   useEffect(() => {
@@ -276,6 +297,7 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
     attemptRef.current += 1;
     smootherRef.current?.reset();
     setClickCounts({});
+    setAutoIdx(-1);
     setResult(null);
     setPhase("calibrating");
   };
@@ -304,6 +326,34 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
         </p>
       </div>
     );
+
+  if (phase === "calibrating" && calMode === "auto") {
+    const pt = CALIBRATION_POINTS[Math.min(Math.max(autoIdx, 0), CALIBRATION_POINTS.length - 1)];
+    const A = GAZE_CONFIG.calibration.auto;
+    return (
+      <div data-gaze-ignore className={overlay}>
+        {autoIdx < 0 ? (
+          <div aria-live="polite" className="glass-dark max-w-md rounded-3xl p-6 text-center">
+            <h2 className="text-xl font-semibold">Follow the dot{attemptRef.current > 1 ? ` (attempt ${attemptRef.current})` : ""}</h2>
+            <p className="mt-2 text-sm text-surface/60">A dot will appear in 9 places. Just look at its centre until it moves on — no clicking. Keep your head still. About {Math.round((CALIBRATION_POINTS.length * (A.settleMs + A.samplesPerDot * A.sampleEveryMs)) / 1000)} seconds.</p>
+            <div className="mt-5 flex flex-col items-center gap-2">
+              <button autoFocus onClick={() => setAutoIdx(0)} className="pill bg-surface px-6 py-3 text-sm font-semibold text-ink">Start</button>
+              <button onClick={() => setCalMode("click")} className="text-xs text-surface/50 underline-offset-2 hover:text-surface hover:underline">Prefer clicking each dot instead?</button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <p className="absolute top-8 text-sm text-surface/60" aria-live="polite">Look at the dot ({Math.min(autoIdx + 1, CALIBRATION_POINTS.length)}/{CALIBRATION_POINTS.length})</p>
+            <div ref={autoDotRef} key={autoIdx} className="absolute grid h-10 w-10 place-items-center" style={pt.style}>
+              <span className="zia-cal-ring absolute inset-0 rounded-full border-2 border-surface/80" style={{ animationDuration: `${A.settleMs}ms` }} />
+              <span className="h-2.5 w-2.5 rounded-full bg-destructive" />
+            </div>
+          </>
+        )}
+        <CameraCheck />
+      </div>
+    );
+  }
 
   if (phase === "calibrating")
     return (

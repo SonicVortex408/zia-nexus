@@ -282,3 +282,11 @@
   padding-inline: 0.5rem;
   font-size: 0.8125rem;
 }
+
+/* Gaze comparison: the cards the shopper keeps alternating between get a soft ring (box-shadow — no layout change). */
+[data-aoi-type="product-card"] { transition: box-shadow 300ms ease; }
+[data-aoi-type="product-card"][data-gaze-compared="1"] { box-shadow: 0 0 0 2px var(--brand), 0 8px 24px -8px color-mix(in oklab, var(--brand) 40%, transparent); }
+
+/* Follow-the-dot calibration: the ring shrinks onto the dot to pull the eye to its centre. */
+@keyframes zia-cal-shrink { from { transform: scale(2.6); opacity: 0.2; } to { transform: scale(1); opacity: 1; } }
+.zia-cal-ring { animation-name: zia-cal-shrink; animation-timing-function: ease-out; animation-fill-mode: both; }

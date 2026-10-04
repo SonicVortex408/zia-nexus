@@ -28,6 +28,17 @@ The finished pipeline lives in `src/zia/` (see `src/zia/README.md`). Search for 
 
 Removed (superseded by src/zia): `src/core/*`, `src/hooks/useGazeTracker.ts`, `src/components/site/CalibrationGrid.tsx`, `src/lib/calibration.ts`, calibrate `onPointCaptured`.
 
+## Seams changed (zero-input decision support)
+
+- Calibration is click-free by default ("follow the dot": 9 dots, samples recorded while looking, ≈ 12.5 s); the click
+  grid stays as an option. Config: `GAZE_CONFIG.calibration.auto`.
+- `lib/comparison.js`: A↔B↔A gaze alternation among ≤ 3 cards (≥ 3 switches in 8 s) triggers the compare assist with
+  reason `comparison`, typically within ~4 s — before the broader `struggle` state. Shared cooldown with struggle.
+- Host: `src/lib/searchContext.ts` (submitted query → criteria; "fits your search" checks), `src/lib/interest.ts`
+  (gaze-dwell interest profile on this device → suggestions), `GazeComparePopover` (anchored next to the compared cards,
+  ringed via `data-gaze-compared`), `ResumeCard` (Abandon → Intervene on tab return / gaze return; `assist` kind `resume`).
+- Gaze-driven UI (popover, suggestions, resume) is adaptive-arm only; the static arm logs `assist` with applied=false.
+
 ## Seams changed (edge accuracy)
 
 - Validation is now 13 dots (3×3 at 6/50/94 % + 4 at 28/72 %): 5 levels per axis, needed because symmetric edge compression

@@ -1,11 +1,14 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Search, X } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Eye, Search, X } from "lucide-react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { categoryLabels } from "@/lib/catalog";
 import { clearRecent, highlight, pushRecent, readRecent, searchCatalog } from "@/lib/search";
 import { track } from "@/lib/telemetry";
+import { setSearchContext, useSearchContext } from "@/lib/searchContext";
+import { suggestFromInterest, useInterestVersion } from "@/lib/interest";
+import { useStudyMode } from "@/components/seams/StudyMode";
 
-type Option = { key: string; label: string; meta?: string; kind: "product" | "recent"; productId?: string };
+type Option = { key: string; label: string; meta?: string; kind: "product" | "recent" | "suggested"; productId?: string };
 
 /**
  * Header search combobox. Suggestions overlay the page (absolute), so layout never shifts.
@@ -24,10 +27,19 @@ export function SearchBox({ value, onValueChange, inputClassName, autoFocus }: {
   useEffect(() => { if (value !== undefined) setText(value); }, [value]);
   useEffect(() => { const t = setTimeout(() => setDebounced(text), 150); return () => clearTimeout(t); }, [text]);
 
+  // zero-click suggestions from what the shopper looked at (adaptive arm only: they are gaze-driven)
+  const adaptive = useStudyMode() === "adaptive";
+  const interestV = useInterestVersion();
+  const ctx = useSearchContext();
   const options: Option[] = useMemo(() => {
-    if (!debounced.trim()) return recent.map((r) => ({ key: `r-${r}`, label: r, kind: "recent" }));
+    if (!debounced.trim()) {
+      const picks: Option[] = adaptive
+        ? suggestFromInterest({ n: 3, ctx }).map((s) => ({ key: `s-${s.product.id}`, label: s.product.name, meta: `$${s.product.price} · ${s.reason}`, kind: "suggested", productId: s.product.id }))
+        : [];
+      return [...picks, ...recent.map((r): Option => ({ key: `r-${r}`, label: r, kind: "recent" }))];
+    }
     return searchCatalog(debounced).slice(0, 6).map((p) => ({ key: p.id, label: p.name, meta: `${categoryLabels[p.category]} · $${p.price}`, kind: "product", productId: p.id }));
-  }, [debounced, recent]);
+  }, [debounced, recent, adaptive, interestV, ctx]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => setActive(-1), [options]);
 
@@ -35,6 +47,7 @@ export function SearchBox({ value, onValueChange, inputClassName, autoFocus }: {
     const query = q.trim();
     if (!query) return;
     setRecent(pushRecent(query));
+    setSearchContext(query); // the query becomes the criteria comparisons are judged against
     track({ type: "ui", t: performance.now(), action: "search_submit", aoiId: "header-search", reason: "search submitted", query, resultCount: searchCatalog(query).length });
     setOpen(false);
     void navigate({ to: "/search", search: { q: query } });
@@ -42,7 +55,7 @@ export function SearchBox({ value, onValueChange, inputClassName, autoFocus }: {
 
   const choose = (o: Option) => {
     if (o.kind === "recent") { setText(o.label); onValueChange?.(o.label); submit(o.label); return; }
-    track({ type: "ui", t: performance.now(), action: "search_suggestion_click", aoiId: "header-search", reason: "suggestion chosen", query: debounced.trim(), productId: o.productId, resultCount: options.length });
+    track({ type: "ui", t: performance.now(), action: "search_suggestion_click", aoiId: "header-search", reason: o.kind === "suggested" ? "gaze interest suggestion" : "suggestion chosen", query: debounced.trim(), productId: o.productId, resultCount: options.length });
     setOpen(false);
     void navigate({ to: "/product/$id", params: { id: o.productId! } });
   };
@@ -82,17 +95,20 @@ export function SearchBox({ value, onValueChange, inputClassName, autoFocus }: {
       <p className="sr-only" aria-live="polite">{showList ? `${options.length} suggestions available` : ""}</p>
       {showList && (
         <div className="absolute left-0 right-0 top-full z-[60] mt-2 overflow-hidden rounded-2xl bg-surface-elevated shadow-lg ring-1 ring-border">
-          {!debounced.trim() && options.length > 0 && (
-            <div className="flex items-center justify-between px-4 pt-3 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-              Recent searches
-              <button type="button" className="inline-flex items-center gap-1 normal-case tracking-normal hover:text-ink" onClick={() => { clearRecent(); setRecent([]); inputRef.current?.focus(); }}>
-                <X className="h-3 w-3" />Clear history
-              </button>
-            </div>
-          )}
           <ul id={listId} role="listbox" aria-label="Search suggestions" className="py-2">
             {options.map((o, i) => (
-              <li key={o.key} id={`${listId}-${i}`} role="option" aria-selected={i === active}
+              <Fragment key={o.key}>
+              {!debounced.trim() && (i === 0 || options[i - 1].kind !== o.kind) && (
+                <li role="presentation" className={`flex items-center justify-between px-4 pb-1 text-[11px] font-semibold uppercase tracking-widest ${o.kind === "suggested" ? "text-brand" : "text-muted-foreground"} ${i === 0 ? "pt-1" : "pt-3"}`}>
+                  {o.kind === "suggested" ? <span className="flex items-center gap-1.5"><Eye aria-hidden className="h-3 w-3" />Picked from what you looked at</span> : "Recent searches"}
+                  {o.kind === "recent" && (
+                    <button type="button" className="inline-flex items-center gap-1 normal-case tracking-normal hover:text-ink" onMouseDown={(e) => e.preventDefault()} onClick={() => { clearRecent(); setRecent([]); inputRef.current?.focus(); }}>
+                      <X className="h-3 w-3" />Clear history
+                    </button>
+                  )}
+                </li>
+              )}
+              <li id={`${listId}-${i}`} role="option" aria-selected={i === active}
                 onMouseDown={(e) => e.preventDefault()} onClick={() => choose(o)} onMouseEnter={() => setActive(i)}
                 className={`flex cursor-pointer items-center justify-between gap-3 px-4 py-2 text-sm ${i === active ? "bg-muted" : ""}`}>
                 <span className="truncate text-ink">
@@ -100,6 +116,7 @@ export function SearchBox({ value, onValueChange, inputClassName, autoFocus }: {
                 </span>
                 {o.meta && <span className="shrink-0 text-xs text-muted-foreground">{o.meta}</span>}
               </li>
+              </Fragment>
             ))}
             {debounced.trim() && options.length === 0 && <li className="px-4 py-2 text-sm text-muted-foreground">No matches — press Enter to search anyway.</li>}
           </ul>

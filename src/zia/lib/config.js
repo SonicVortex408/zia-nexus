@@ -31,6 +31,8 @@ export const GAZE_CONFIG = {
   dwell: { thresholdMs: 350, graceMs: 120, heartbeatMs: 100 }, // Midas-touch guard only
   calibration: {
     clicksPerPoint: 5,
+    // click-free "follow the dot": settle while the ring shrinks onto the dot, then record samples while looking
+    auto: { settleMs: 700, samplesPerDot: 6, sampleEveryMs: 110 }, // ≈ 1.4 s per dot, 9 dots ≈ 12.5 s
     validationMs: 1650, // × 13 dots ≈ 21 s
     validationSettleMs: 650,
     maxMeanErrorPx: 150, // PILOT
@@ -103,6 +105,8 @@ export const LOGIC_CONFIG = {
   },
 
   // Decision-support assists (adaptive arm shows them; static arm logs them as counterfactuals)
+  // A ↔ B ↔ A comparison pattern (lib/comparison) — fires well before 'struggle'
+  comparison: { windowMs: 8000, minVisitMs: 250, minSwitches: 3, maxCards: 3 },
   assist: {
     cooldownMs: 45000, // at most one compare suggestion per 45 s
     minCardDwellMs: 400, // a card must have been looked at this long to be part of the suggestion

@@ -16,6 +16,7 @@ import { DebugOverlay } from "@/components/seams/DebugOverlay";
 import { ZiaHost } from "@/components/seams/ZiaHost";
 import { StudyTaskDock } from "@/components/site/StudyTaskDock";
 import { CompareTray } from "@/components/commerce/CompareTray";
+import { ResumeCard } from "@/components/commerce/ResumeCard";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -135,6 +136,7 @@ function RootComponent() {
           <ZiaHost />
           <StudyTaskDock />
           <CompareTray />
+          <ResumeCard />
           <DebugOverlay />
           <Toaster />
         </GazeProvider>

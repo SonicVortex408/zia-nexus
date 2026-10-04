@@ -4,6 +4,7 @@ import { Award, Star } from "lucide-react";
 import { toast } from "sonner";
 import { productImage, stockLabel, type Product } from "@/lib/catalog";
 import { insightsFor, sharedSpecKeys, winners } from "@/lib/insights";
+import { fitsSearch, useSearchContext } from "@/lib/searchContext";
 import { store } from "@/lib/store";
 
 const Win = ({ on, label }: { on: boolean; label: string }) =>
@@ -11,6 +12,7 @@ const Win = ({ on, label }: { on: boolean; label: string }) =>
 
 /** Side-by-side comparison of 2–3 products; per-row winners are computed from catalog data only. */
 export function CompareTable({ products, highlightId, onNavigate }: { products: Product[]; highlightId?: string; onNavigate?: () => void }) {
+  const ctx = useSearchContext();
   if (!products.length) return null;
   const w = winners(products);
   const specs = sharedSpecKeys(products);
@@ -34,6 +36,18 @@ export function CompareTable({ products, highlightId, onNavigate }: { products: 
             </div>
           ))}
         </div>
+        {ctx && products.some((p) => fitsSearch(p, ctx)) && (
+          <Row label={`Your search “${ctx.query}”`}>
+            {products.map((p) => {
+              const fit = fitsSearch(p, ctx)!;
+              return (
+                <span key={p.id} className="flex flex-col gap-0.5 text-xs">
+                  {fit.checks.map((c) => <span key={c.label} className={c.ok ? "text-success" : "text-muted-foreground line-through"}>{c.ok ? "✓" : "✗"} {c.label}</span>)}
+                </span>
+              );
+            })}
+          </Row>
+        )}
         <Row label="Price">{products.map((p) => <span key={p.id} className="font-semibold text-ink">${p.price}<Win on={w.price === p.id && products.length > 1} label="lowest" /></span>)}</Row>
         <Row label="Rating">{products.map((p) => <span key={p.id} className="inline-flex items-center gap-1 text-ink"><Star aria-hidden className="h-3.5 w-3.5 fill-rating text-rating" />{p.rating}<Win on={w.rating === p.id && products.length > 1} label="top" /></span>)}</Row>
         <Row label="Reviews">{products.map((p) => <span key={p.id} className="text-ink">{p.reviewCount}<Win on={w.reviews === p.id && products.length > 1} label="most" /></span>)}</Row>
