@@ -40,7 +40,8 @@ export function useZiaEngine({ enabled, mode = "adaptive", demo = false, quality
     const offGaze = gazeBus.subscribe((s) => {
       if (s.t - last < GAZE_CONFIG.sampleThrottleMs) return;
       last = s.t;
-      const h = resolveAOI(s.x, s.y);
+      // AOI from the fixation-stabilised point: noise across a card edge no longer flips the target
+      const h = resolveAOI(s.fx ?? s.x, s.fy ?? s.y);
       engine.onSample({ t: s.t, x: s.x, y: s.y, rawX: s.rawX, rawY: s.rawY, hit: h ? { aoiType: h.aoiType, aoiId: h.aoiId } : null });
     });
     const beat = setInterval(() => engine.tick(performance.now()), GAZE_CONFIG.dwell.heartbeatMs);

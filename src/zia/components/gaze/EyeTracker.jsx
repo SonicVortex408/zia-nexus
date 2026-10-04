@@ -4,6 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { GazeSmoother } from "../../lib/kalman.js";
 import { gazeBus } from "../../lib/gazeBus.js";
 import { GAZE_CONFIG } from "../../lib/config.js";
+import { IDENTITY, applyCorrection, createDriftCorrector, createFixationStabilizer, fitCorrection } from "../../lib/gazeCorrection.js";
+import { track } from "../../lib/telemetry.js";
 
 const CDN_SRC = "https://cdn.jsdelivr.net/npm/webgazer@3.3.0/dist/webgazer.min.js";
 const LOCAL_SRC = "/webgazer.min.js"; // self-host this file in /public
@@ -73,6 +75,11 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
 
   const smootherRef = useRef(null);
   const validationErrs = useRef([]);
+  const validationPts = useRef([]); // [{ tx, ty, samples:[{x,y}] }] for the correction fit
+  const correctionRef = useRef({ ...IDENTITY });
+  const driftRef = useRef(createDriftCorrector(GAZE_CONFIG.drift));
+  const stabRef = useRef(createFixationStabilizer(GAZE_CONFIG.fixation));
+  const recentRef = useRef([]); // smoothed samples for the click look-back
   const attemptRef = useRef(1);
   const cbRef = useRef({ onCalibrated, onCalibrationResult });
   useEffect(() => {
@@ -89,7 +96,7 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
 
     if (isDemo) {
       const onMove = (e) => {
-        gazeBus.emit({ x: e.clientX, y: e.clientY, rawX: e.clientX, rawY: e.clientY, t: performance.now() });
+        gazeBus.emit({ x: e.clientX, y: e.clientY, fx: e.clientX, fy: e.clientY, fixating: false, rawX: e.clientX, rawY: e.clientY, t: performance.now() });
       };
       window.addEventListener("mousemove", onMove);
       setPhase("active");
@@ -115,8 +122,16 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
           .setGazeListener((data) => {
             if (!data) return;
             const t = performance.now();
-            const s = smootherRef.current.update(data.x, data.y, t);
-            gazeBus.emit({ x: s.x, y: s.y, rawX: data.x, rawY: data.y, t });
+            // raw → validation-fitted correction → click drift offset → Kalman → fixation hold
+            const c = applyCorrection(correctionRef.current, data.x, data.y);
+            const d = driftRef.current.apply(c.x, c.y);
+            const s = smootherRef.current.update(d.x, d.y, t);
+            const f = stabRef.current.step({ x: s.x, y: s.y, t });
+            const recent = recentRef.current;
+            recent.push({ x: s.x, y: s.y, t });
+            while (recent.length && t - recent[0].t > 1000) recent.shift();
+            // rawX/rawY = after calibration correction, before smoothing (the correction itself is logged once)
+            gazeBus.emit({ x: s.x, y: s.y, fx: f.x, fy: f.y, fixating: f.fixating, rawX: d.x, rawY: d.y, t });
           });
 
         return webgazer.begin().then(() => {
@@ -165,7 +180,11 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
     setClickCounts(next);
     if (CALIBRATION_POINTS.every((p) => (next[p.id] || 0) >= GAZE_CONFIG.calibration.clicksPerPoint)) {
       smootherRef.current?.reset();
+      stabRef.current.reset();
+      correctionRef.current = { ...IDENTITY }; // measure the uncorrected model, then fit
+      driftRef.current.reset();
       validationErrs.current = [];
+      validationPts.current = [];
       setVIndex(0);
       setPhase("validating");
     }
@@ -176,10 +195,26 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
     if (phase !== "validating") return;
     if (vIndex >= VALIDATION_POINTS.length) {
       const errs = validationErrs.current.filter(Number.isFinite);
-      const mean = errs.length ? errs.reduce((a, b) => a + b, 0) / errs.length : Infinity;
+      const rawMean = errs.length ? errs.reduce((a, b) => a + b, 0) / errs.length : Infinity;
+      // fit offset + compression per axis, then measure the error that remains after correcting
+      const pts = validationPts.current.filter((p) => p.samples.length);
+      const mean = (arr) => arr.reduce((a, b) => a + b, 0) / arr.length;
+      const correction = fitCorrection(
+        pts.map((p) => ({ tx: p.tx, ty: p.ty, px: mean(p.samples.map((q) => q.x)), py: mean(p.samples.map((q) => q.y)) })),
+        GAZE_CONFIG.correction
+      );
+      const corrErrs = pts.map((p) => mean(p.samples.map((q) => { const c = applyCorrection(correction, q.x, q.y); return Math.hypot(c.x - p.tx, c.y - p.ty); })));
+      const corrected = corrErrs.length ? mean(corrErrs) : Infinity;
+      const useCorrection = Number.isFinite(corrected) && corrected < rawMean;
+      const finalErr = useCorrection ? corrected : rawMean;
+      correctionRef.current = useCorrection ? correction : { ...IDENTITY };
+      smootherRef.current?.reset();
+      stabRef.current.reset();
       const r = {
-        accepted: mean <= GAZE_CONFIG.calibration.maxMeanErrorPx,
-        meanErrorPx: Number.isFinite(mean) ? Math.round(mean) : null,
+        accepted: finalErr <= GAZE_CONFIG.calibration.maxMeanErrorPx,
+        meanErrorPx: Number.isFinite(finalErr) ? Math.round(finalErr) : null,
+        rawErrorPx: Number.isFinite(rawMean) ? Math.round(rawMean) : null, // before correction (corrected value is in-sample)
+        correction: useCorrection ? Object.fromEntries(Object.entries(correction).map(([k, v]) => [k, +v.toFixed(3)])) : null,
         attempt: attemptRef.current,
       };
       setResult(r);
@@ -192,11 +227,15 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
     const cy = (p.yPct / 100) * window.innerHeight;
     const startT = performance.now();
     const dists = [];
+    const samples = [];
     const off = gazeBus.subscribe((s) => {
-      if (s.t - startT >= GAZE_CONFIG.calibration.validationSettleMs) dists.push(Math.hypot(s.x - cx, s.y - cy));
+      if (s.t - startT < GAZE_CONFIG.calibration.validationSettleMs) return;
+      dists.push(Math.hypot(s.x - cx, s.y - cy));
+      samples.push({ x: s.x, y: s.y });
     });
     const to = setTimeout(() => {
       off();
+      validationPts.current.push({ tx: cx, ty: cy, samples });
       validationErrs.current.push(dists.length ? dists.reduce((a, b) => a + b, 0) / dists.length : NaN);
       setVIndex((i) => i + 1);
     }, GAZE_CONFIG.calibration.validationMs);
@@ -206,8 +245,26 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
     };
   }, [phase, vIndex]);
 
+  // ---- implicit drift correction: clicks on interactive elements are where the eye is -----------------
+  useEffect(() => {
+    const cfg = GAZE_CONFIG.drift;
+    if (phase !== "active" || demo || !cfg.enabled) return;
+    const onDown = (e) => {
+      if (!e.isPrimary || !(e.target instanceof Element) || !e.target.closest(cfg.selector)) return;
+      const now = performance.now();
+      const win = recentRef.current.filter((q) => now - q.t <= cfg.lookbackMs);
+      if (!win.length) return;
+      const gaze = { x: win.reduce((a, q) => a + q.x, 0) / win.length, y: win.reduce((a, q) => a + q.y, 0) / win.length };
+      if (driftRef.current.noteClick({ x: e.clientX, y: e.clientY }, gaze)) track("session", { action: "drift_update", ...driftRef.current.offset() });
+    };
+    window.addEventListener("pointerdown", onDown, { capture: true, passive: true });
+    return () => window.removeEventListener("pointerdown", onDown, { capture: true });
+  }, [phase, demo]);
+
   const recalibrate = () => {
     window.webgazer?.clearData?.();
+    correctionRef.current = { ...IDENTITY };
+    driftRef.current.reset();
     attemptRef.current += 1;
     smootherRef.current?.reset();
     setClickCounts({});
@@ -292,7 +349,7 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
           <h2 className="mb-2 text-xl font-bold">{result?.accepted ? "Calibration complete" : "Accuracy too low"}</h2>
           <p className="mb-6 text-sm text-surface/60">
             {result?.accepted
-              ? `Average error about ${result.meanErrorPx}px. You’re ready to continue.`
+              ? `Average error about ${result.meanErrorPx}px${result.correction && result.rawErrorPx != null ? ` (${result.rawErrorPx}px before automatic correction)` : ""}. You’re ready to continue.`
               : `Average error ${result?.meanErrorPx ?? "unknown"}px. Try better lighting, sit closer, keep your head still, and recalibrate.`}
           </p>
           <div className="flex justify-center gap-3">

@@ -3,7 +3,9 @@
 ## Pipeline (each stage after AOI is a pure function; `replay()` runs it with no webcam/DOM)
 
 ```
-WebGazer → Kalman (lib/kalman) → gazeBus → resolveAOI (lib/aoi)
+WebGazer → validation-fitted correction + click drift (lib/gazeCorrection) → Kalman (lib/kalman)
+   → fixation stabiliser (lib/gazeCorrection) → gazeBus {x,y (Kalman), fx,fy (stabilised), rawX,rawY (corrected, unsmoothed)}
+   → resolveAOI(fx, fy) (lib/aoi)
    → engine.onSample:
         scanpath (visits, transitions, revisits, familiarity)      lib/scanpath
         dwell (350ms Midas-touch guard only)                       lib/dwell
@@ -24,6 +26,7 @@ quality monitor (lib/quality): sample rate · jitter · off-screen · frame lumi
 | lib/contracts.js, telemetry.js | event schema, context stamping (studyMode, demo, catalogVersion) |
 | lib/eventQueue.js, runtime.js | batched persistence, quota-safe, per-participant delete |
 | lib/kalman.js, gazeBus.js, aoi.js, dwell.js | signal + AOI + fixation |
+| lib/gazeCorrection.js | per-axis correction fitted on the 5-dot check (offset + compression), click drift correction, fixation stabiliser |
 | lib/layout.js | reading-order layout (needed by the search models) |
 | lib/scanpath.js, strategy.js, intent.js, stage.js | interpretation |
 | lib/costModel.js, gate.js | simulate-before-morph + explicit gating |

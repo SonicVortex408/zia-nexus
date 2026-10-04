@@ -8,7 +8,20 @@ export const GAZE_CONFIG = {
   sampleThrottleMs: 50, // AOI resolution rate (max 20 Hz)
   gazeLogEveryMs: 100, // gaze events written to telemetry (10 Hz)
   evalEveryMs: 200, // how often the decision layer runs
-  kalman: { q: 2e4, r: 2500 }, // PILOT: motion noise / measurement noise (r≈50px std)
+  kalman: { q: 6e3, r: 3600 }, // PILOT: motion noise / measurement noise (r≈60px std); was q 2e4 / r 2500 (too jumpy live)
+  // Display/AOI stabilisation: hold the point still during a fixation, follow real moves (lib/gazeCorrection)
+  fixation: { windowMs: 300, dispersionPx: 90, saccadeMs: 80, driftAlpha: 0.08 }, // PILOT
+  // Validation-fitted per-axis correction (offset + compression) — slopes outside this range → offset only
+  correction: { minSlope: 0.6, maxSlope: 1.8 },
+  // Implicit drift correction from clicks on interactive elements
+  drift: {
+    enabled: true,
+    alpha: 0.25,
+    maxErrPx: 220, // larger errors: assume the participant was not looking at what they clicked
+    maxOffsetPx: 200,
+    lookbackMs: 350, // gaze estimate = mean of the samples just before the click
+    selector: "button, a, [role='button'], input, select, label, [data-aoi-type]",
+  },
   outlier: { jumpPx: 300, confirmSamples: 3 },
   dwell: { thresholdMs: 350, graceMs: 120, heartbeatMs: 100 }, // Midas-touch guard only
   calibration: {

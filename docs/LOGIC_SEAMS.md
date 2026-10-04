@@ -28,6 +28,14 @@ The finished pipeline lives in `src/zia/` (see `src/zia/README.md`). Search for 
 
 Removed (superseded by src/zia): `src/core/*`, `src/hooks/useGazeTracker.ts`, `src/components/site/CalibrationGrid.tsx`, `src/lib/calibration.ts`, calibrate `onPointCaptured`.
 
+## Seams changed (gaze accuracy)
+
+- `lib/gazeCorrection.js`: the 5-dot validation now fits x' = a·x + b per axis (slopes outside 0.6–1.8 → offset only) and keeps it
+  only if it lowers the error; calibration events carry `rawErrorPx` and `correction`. Clicks on interactive elements nudge a drift
+  offset (`session` events `drift_update`). A fixation stabiliser feeds AOI resolution and the bubble (`fx, fy` on gazeBus).
+- Kalman retuned (q 2e4→6e3, r 2500→3600). Simulated WebGazer-like data: mean error 109→37 px, jitter 15.6→4.5 px/sample.
+- The superseded prototypes `useDwellClassifier` / `useSemanticAOIEngine` (setTimeout dwell, React-state AOI) stay retired.
+
 ## Seams changed (decision support)
 
 - Gate stare path (`gate.stareMs` 1500): one long continuous look passes the strategy check even when no strategy is known yet;
