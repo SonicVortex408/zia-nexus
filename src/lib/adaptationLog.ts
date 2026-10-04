@@ -61,10 +61,11 @@ export function startAdaptationLog() {
   });
 }
 
+const NONE: Adaptation[] = [];
 export function useAdaptations() {
   return useSyncExternalStore(
     (l) => { startAdaptationLog(); listeners.add(l); return () => listeners.delete(l); },
     () => entries,
-    () => [] as Adaptation[],
+    () => NONE,
   );
 }

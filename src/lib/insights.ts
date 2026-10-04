@@ -104,10 +104,11 @@ export const compare = {
   clear() { set([]); },
   get: () => (load(), ids),
 };
+const NO_IDS: string[] = [];
 export function useCompare() {
   return useSyncExternalStore(
     (l) => { load(); listeners.add(l); return () => listeners.delete(l); },
     () => (load(), ids),
-    () => [] as string[],
+    () => NO_IDS,
   );
 }

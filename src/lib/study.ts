@@ -21,7 +21,7 @@ export function readStudy(): StudySession {
   try { return JSON.parse(localStorage.getItem(KEY) ?? "{}"); } catch { return {}; }
 }
 /** Bump when the consent text changes materially: earlier agreements must be renewed before the camera starts. */
-export const CONSENT_VERSION = "2";
+export const CONSENT_VERSION = "3"; // 3: recordings are uploaded to the study database
 export const hasCurrentConsent = (s: StudySession = readStudy()) => Boolean(s.consentAt) && s.consentVersion === CONSENT_VERSION;
 
 /** Where "My study" continues from, the same for researchers and participants. */

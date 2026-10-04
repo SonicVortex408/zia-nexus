@@ -10,6 +10,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { getQueue } from "@/zia/lib/runtime.js";
 import { hasCurrentConsent, readStudy } from "@/lib/study";
+import { ensureZiaStore } from "@/lib/ziaData";
 
 const SESSIONS_KEY = "nexus.sync.sessions.v1"; // sessionId → { userId, participantId }
 const CURSOR_KEY = "nexus.sync.cursor.v1"; // sessionId → last uploaded epochMs
@@ -44,6 +45,8 @@ function registerCurrentSession(userId: string) {
 let running = false;
 export async function syncNow(): Promise<SyncState> {
   if (running || typeof window === "undefined") return state;
+  // after a reload the tracker may not be running yet: open the saved recording directly so nothing is stranded
+  if (!getQueue() && localStorage.getItem("zia:events:index")) ensureZiaStore();
   const queue = getQueue();
   if (!queue) return state;
   const { data: { session } } = await supabase.auth.getSession();

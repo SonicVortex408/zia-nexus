@@ -3,7 +3,7 @@
 Sources of truth: `src/lib/telemetry.types.ts` (TS + zod) and `src/zia/lib/contracts.js` (runtime schema, `SCHEMA_VERSION`).
 
 ## Envelope (stamped on every event)
-catalogVersion, studyMode ("adaptive" | "static"), demo (boolean), plus sessionId and participantId from the ZIA runtime. Demo events are excluded from exports unless opted in.
+catalogVersion, studyMode ("adaptive" | "static"), demo (boolean), plus sessionId and participantId from the ZIA runtime. Demo events are excluded from exports unless opted in. With consent v3 every event is also uploaded to `study_uploads` (see docs/LOGIC_SEAMS.md).
 
 - role (optional): researcher | participant, from the signed-in account. Researcher test sessions are excluded from `analyzeStudy` unless `includeResearcher`.
 

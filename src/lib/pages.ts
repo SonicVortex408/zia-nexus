@@ -41,10 +41,10 @@ export const infoPages = {
     ["Media contact", siteContent.pressEmail],
   ]),
   privacy: p("privacy", "Legal", "Privacy & data", "What NEXUS stores, what it exports, and how to delete it.", [
-    ["Stored locally", "Webcam video is processed in your browser and never saved or uploaded. Gaze recordings and research events stay in this browser until the research team exports them."],
-    ["Exported", "Only the event data described in the consent form is exported, labelled with a participant number rather than your name or email."],
+    ["Webcam", "Webcam video is processed in your browser and never saved or uploaded."],
+    ["Study database", "Participants who agree to consent version 3 have their recording (gaze points, interactions, survey answers; never video) uploaded to the study database under their participant number. Only researchers can read it."],
     ["Researchers and participants", "Both use the same study and features. Researcher test sessions are labelled as such and left out of the analysis by default."],
-    ["Delete your data", "Use the Debrief page to clear all local research data instantly."],
+    ["Delete your data", "\"Delete my data\" on the thank-you page removes your uploaded recording and the copy in this browser."],
   ]),
   terms: p("terms", "Legal", "Terms of use", "Terms governing use of the NEXUS research prototype.", [
     ["Prototype", "NEXUS is provided for research. Orders are simulated and not fulfilled."],

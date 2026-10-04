@@ -11,6 +11,7 @@ import { exportCorpus } from "@/zia/lib/runtime.js";
 import { toNDJSON, labelGateDecisions } from "@/zia/lib/corpus.js";
 import { analyzeStudy, comparisonsToCSV, describe, gateRowsToCSV, mergeEvents, parseNDJSON, participantsToCSV } from "@/zia/lib/analysis.js";
 import { ensureZiaStore, downloadText } from "@/lib/ziaData";
+import { fetchAllUploads, syncNow } from "@/lib/studySync";
 import { nextParticipantId, resetParticipantsOnThisMachine, studyTaskCriteria, studyTasks } from "@/lib/study";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -52,6 +53,7 @@ const ASSIST_LABELS: Record<string, string> = {
 function Dashboard() {
   const summaryFn = useServerFn(getResearchSummary);
   const { data: server } = useQuery({ queryKey: ["research-summary"], queryFn: () => summaryFn() });
+  const [useCloud, setUseCloud] = useState(true);
   const [useLocal, setUseLocal] = useState(true);
   const [imported, setImported] = useState<{ name: string; events: Ev[] }[]>([]);
   const [includeDemo, setIncludeDemo] = useState(false);
@@ -64,7 +66,14 @@ function Dashboard() {
     const ev = exportCorpus({ includeDemo: true })?.events;
     return Array.isArray(ev) ? ev : [];
   }, [useLocal, version]);
-  const all = useMemo(() => mergeEvents(local, ...imported.map((f) => f.events)) as Ev[], [local, imported]);
+  // every participant from every lab machine (uploaded; RLS lets only researchers read it)
+  const cloudQ = useQuery({
+    queryKey: ["study-uploads", version],
+    enabled: useCloud,
+    queryFn: async () => { await syncNow(); return fetchAllUploads(); },
+  });
+  const cloud = useCloud ? (cloudQ.data?.events as Ev[] | undefined) ?? [] : [];
+  const all = useMemo(() => mergeEvents(cloud, local, ...imported.map((f) => f.events)) as Ev[], [cloud, local, imported]);
   const scoped = useMemo(() => all.filter((e) => (includeDemo || !e.demo) && (includeResearcher || e.role !== "researcher")), [all, includeDemo, includeResearcher]);
   const report = useMemo(() => analyzeStudy(all, { tasks: studyTaskCriteria, includeDemo, includeResearcher }), [all, includeDemo, includeResearcher]);
 
@@ -76,14 +85,18 @@ function Dashboard() {
   const hidden = all.length - scoped.length;
 
   return (
-    <PageShell eyebrow="Researcher" title="Study dashboard" intro="Results from this browser's recordings and any exports you add from other lab machines. Everything is computed here, in your browser.">
+    <PageShell eyebrow="Researcher" title="Study dashboard" intro="Every participant from every lab machine (uploaded to the study database), plus this browser and any files you add. Everything is computed here, in your browser.">
       {/* data sources + filters: one row above everything they affect */}
       <section className={`${card} flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-ink`} aria-label="Data and filters">
+        <label className="flex items-center gap-2"><input type="checkbox" checked={useCloud} onChange={(e) => setUseCloud(e.target.checked)} />All machines <span className="text-muted-foreground">({!useCloud ? "off" : cloudQ.isFetching ? "loading…" : cloudQ.data?.error ? "unavailable" : `${cloudQ.data?.participants ?? 0} participants · ${cloud.length} events`})</span></label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={useLocal} onChange={(e) => setUseLocal(e.target.checked)} />This browser <span className="text-muted-foreground">({local.length} events)</span></label>
         <label className={`${btnOutline} min-h-9 cursor-pointer px-4 text-xs`}><FileUp aria-hidden className="h-3.5 w-3.5" />Add exports (.ndjson)<input type="file" accept=".ndjson,.jsonl,application/x-ndjson" multiple className="sr-only" onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} /></label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={includeDemo} onChange={(e) => setIncludeDemo(e.target.checked)} />Include demo sessions</label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={includeResearcher} onChange={(e) => setIncludeResearcher(e.target.checked)} />Include researcher test sessions</label>
         <button type="button" onClick={() => setVersion((v) => v + 1)} className="ml-auto inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-ink"><RefreshCw aria-hidden className="h-3.5 w-3.5" />Refresh</button>
+        {useCloud && cloudQ.data?.error && (
+          <p role="alert" className="w-full text-xs text-destructive">Could not read the study database: {cloudQ.data.error}. If the table is missing, run <code>supabase/study-uploads.sql</code> in the Supabase SQL Editor.</p>
+        )}
         {(imported.length > 0 || hidden > 0) && (
           <p className="w-full text-xs text-muted-foreground">
             {imported.length > 0 && <>Added: {imported.map((f) => `${f.name} (${f.events.length})`).join(", ")} · <button className="underline" onClick={() => setImported([])}>clear</button>. </>}
@@ -95,7 +108,7 @@ function Dashboard() {
       {report.participants.length === 0 ? (
         <section className={`${card} mt-4 text-sm text-ink-muted`}>
           <h2 className="font-semibold text-ink">No participant recordings yet</h2>
-          <p className="mt-2">Run a session on this machine (consent → participant number → calibration → tasks → survey), or add the exports from other lab machines above. Your own test runs are hidden unless you include researcher sessions.</p>
+          <p className="mt-2">Recordings appear here a few seconds after a participant starts (consent → participant number → calibration → tasks → survey), from any lab machine. Sessions recorded before the upload consent (version 3) can be added as files with "Add exports". Your own test runs are hidden unless you include researcher sessions.</p>
         </section>
       ) : (
         <>

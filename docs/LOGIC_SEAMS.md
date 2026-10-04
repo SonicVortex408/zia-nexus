@@ -119,3 +119,10 @@ Computed in the browser from this machine's recordings plus imported NDJSON expo
 arm (participants, median total time, success, SUS, calibration error), per-task time and success charts, adaptation
 activity (applied in adaptive vs counterfactual in static), sortable participant table, statistical tests, exports,
 and lab-machine reset. The server only reports how many accounts signed up (profiles.study_group is not the arm).
+
+## Central recordings (study_uploads)
+- `src/lib/studySync.ts`, started by `RoleStamp`: every 15 s (and on tab hide) uploads new events of this account's
+  consented sessions to `public.study_uploads` (batches ≤ 500, per-session cursor; duplicates are dropped on read).
+  Only sessions recorded under consent v3 are uploaded; earlier recordings stay local (use "Add exports").
+- RLS (`supabase/study-uploads.sql`): insert/delete own rows; only researchers can read. The dashboard's
+  "All machines" source reads everything; "Delete my data" removes the participant's uploaded rows too.

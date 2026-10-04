@@ -9,6 +9,7 @@ import { toNDJSON } from "@/zia/lib/corpus.js";
 import { attentionSummary } from "@/zia/lib/analysis.js";
 import { getProduct, productImage } from "@/lib/catalog";
 import { ensureZiaStore } from "@/lib/ziaData";
+import { deleteMyUploads, syncNow } from "@/lib/studySync";
 
 export const Route = createFileRoute("/_authenticated/debrief")({
   head: () => simpleMeta("Thank you", "Debrief for the NEXUS gaze study."),
@@ -25,7 +26,16 @@ function Debrief() {
     ensureZiaStore();
     const events = exportCorpus({ includeDemo: true, participantId: readStudy().participantId ?? null })?.events ?? [];
     setAttention(attentionSummary(Array.isArray(events) ? events : []));
+    void syncNow(); // make sure the end of the session reaches the study database
   }, []);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const deleteAll = async () => {
+    ensureZiaStore();
+    setDeleting("Deleting…");
+    const r = await deleteMyUploads(readStudy().participantId ?? null);
+    deleteMyData(); clearLocalResearchData(); setCleared(true); setScore(null);
+    setDeleting(r.ok ? null : `The copy in this browser was deleted, but the uploaded copy could not be removed (${r.error ?? "not signed in"}). Contact the researcher with your participant number.`);
+  };
   const exportData = () => {
     ensureZiaStore();
     const pid = readStudy().participantId ?? null;
@@ -35,7 +45,7 @@ function Debrief() {
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "nexus-my-data.ndjson"; a.click(); URL.revokeObjectURL(a.href);
   };
   return (
-    <PageShell eyebrow="Study · Complete" title="Thank you" intro="We recorded gaze coordinates, timestamps, interactions, search queries and your survey answers in this browser.">
+    <PageShell eyebrow="Study · Complete" title="Thank you" intro="We recorded gaze coordinates, timestamps, interactions, search queries and your survey answers. They were uploaded to the study database under your participant number, and a copy is kept in this browser.">
       <div className={`${card} max-w-xl space-y-4`}>
         {score !== null && <p className="text-sm text-ink-muted">Your SUS score: <strong className="text-ink">{score}</strong> / 100</p>}
         {attention && attention.products.length > 0 && !cleared && (
@@ -61,10 +71,11 @@ function Debrief() {
         )}
         <div className="flex flex-wrap gap-3">
           <button className={btnOutline} onClick={exportData}>Download my data</button>
-          <button className={btnOutline} onClick={() => { ensureZiaStore(); deleteMyData(); clearLocalResearchData(); setCleared(true); setScore(null); }}>Delete my data</button>
+          <button className={btnOutline} onClick={() => void deleteAll()}>Delete my data</button>
         </div>
-        <p className="text-xs text-muted-foreground">“Delete my data” clears the local recordings, your study session and study state from this browser. To remove your account data, contact {siteContent.researcherEmail}.</p>
-        {cleared && <p className="text-sm text-success" aria-live="polite">Your local recordings, study session and study state were deleted.</p>}
+        <p className="text-xs text-muted-foreground">“Delete my data” deletes your uploaded recording from the study database and clears the copy, your study session and study state from this browser. To remove your account, contact {siteContent.researcherEmail}.</p>
+        {deleting && <p className="text-sm text-ink-muted" aria-live="polite">{deleting}</p>}
+        {cleared && !deleting && <p className="text-sm text-success" aria-live="polite">Your recording was deleted from the study database and from this browser.</p>}
         <Link to="/shop" className={btn}>Back to shop</Link>
       </div>
     </PageShell>

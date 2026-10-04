@@ -19,6 +19,7 @@ const section = (h: string, body: React.ReactNode) => (
 const AGREEMENTS = [
   { id: "read", text: "I have read the information above, had the chance to ask questions, and agree to take part." },
   { id: "camera", text: "I agree to my webcam being used in this browser to estimate where I look. I understand the video is not saved or uploaded." },
+  { id: "upload", text: "I agree to my recording (the data listed above, never video) being uploaded to the study database, linked to my participant number and sign-in account, where only researchers can read it." },
   { id: "adaptive", text: "I understand the shop may change based on where I look, and that I can turn this off, skip anything, or stop at any time without giving a reason." },
 ] as const;
 
@@ -97,9 +98,10 @@ function Consent() {
 
         {section("Where it is stored", (
           <>
-            <p><strong className="text-ink">In this browser:</strong> the recordings above stay in this browser's storage. A few working notes (products you compared or looked at, the list of changes shown to you) are kept only until you close the tab.</p>
-            <p><strong className="text-ink">Exported by the researcher:</strong> at the end of a lab session the researcher may export the recording from this browser as a file for analysis. It is labelled with your participant number, not your name or email.</p>
-            <p><strong className="text-ink">On our server:</strong> your sign-in account (name, email and profile picture from Google), your role, your study group and your calibration date. Gaze data is not sent to our server.</p>
+            <p><strong className="text-ink">Study database:</strong> while you take part, your recording (everything listed above, never video or images) is uploaded every few seconds to the study's database (Supabase), so the researcher can analyse sessions from every lab computer in one place. It is linked to your participant number and your sign-in account. Only researchers can read it; other participants cannot.</p>
+            <p><strong className="text-ink">In this browser:</strong> a copy of the recording is also kept in this browser, so the thank-you page can show you a summary. A few working notes (products you compared or looked at, the list of changes shown to you) are kept only until you close the tab.</p>
+            <p><strong className="text-ink">Your account:</strong> your sign-in account (name, email and profile picture from Google) and your role are stored on the same server. Analysis uses participant numbers, not names or emails.</p>
+            <p>Recordings made before you agreed to this version of the form are not uploaded.</p>
           </>
         ))}
 
@@ -115,10 +117,10 @@ function Consent() {
           <p>The risks are minimal: looking at calibration dots and a screen can tire your eyes, so take a break whenever you like. There is no direct benefit to you. At the end you can see a summary of where your attention went.</p>
         ))}
 
-        {section("How long it is kept", <p>Local data stays in this browser until you delete it. Exported study files and account data are kept for: {siteContent.dataRetention}.</p>)}
+        {section("How long it is kept", <p>The uploaded recording and your account data are kept for: {siteContent.dataRetention}. The copy in this browser stays until you delete it.</p>)}
 
         {section("How to withdraw", (
-          <p>Taking part is voluntary. On the thank-you page (also under <Link to="/debrief" className="underline">My study data</Link> in your account) you can <strong className="text-ink">download my data</strong> and <strong className="text-ink">delete my data</strong>. That clears the local recordings, your study session and study state from this browser. To remove your account data, or a file already exported for analysis, contact the researcher below and quote your participant number.</p>
+          <p>Taking part is voluntary. On the thank-you page (also under <Link to="/debrief" className="underline">My study data</Link> in your account) you can <strong className="text-ink">download my data</strong> and <strong className="text-ink">delete my data</strong>. That deletes your uploaded recording from the study database and clears the copy, your study session and study state from this browser. To remove your account, or data already included in a finished analysis, contact the researcher below and quote your participant number.</p>
         ))}
 
         {section("Contact and ethics", (
