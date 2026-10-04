@@ -9,6 +9,8 @@ export interface StudySession {
   consentRole?: "researcher" | "participant";
   calibratedAt?: string;
   participantId?: string;
+  /** arm, kept with the participant number so it survives closing the browser (sessionStorage alone did not) */
+  studyMode?: "adaptive" | "static";
   tasks?: Record<string, { startedAt?: number; finishedAt?: number }>;
   sus?: number[];
   feedback?: string;
@@ -65,7 +67,21 @@ export function requestCalibrationStart() {
 /** Withdrawal: clears local telemetry, study session state, study mode and search history. */
 export function clearLocalResearchData() {
   ["nexus.study.v1", "nexus.telemetry.v1", "nexus.search.recent.v1"].forEach((k) => localStorage.removeItem(k));
-  try { ["nexus.studyMode.v1", "zia:demo"].forEach((k) => sessionStorage.removeItem(k)); } catch { /* ignore */ }
+  try { ["zia:studyMode", "zia:sessionId", "zia:demo"].forEach((k) => sessionStorage.removeItem(k)); } catch { /* ignore */ }
+}
+
+/**
+ * Researcher reset for this machine: numbering starts again at P-001 and the current participant, group and
+ * study progress are cleared. Recordings already in this browser are kept unless `recordings` is true.
+ */
+export function resetParticipantsOnThisMachine({ recordings = false } = {}) {
+  try { localStorage.removeItem(COUNTER_KEY); } catch { /* ignore */ }
+  try { localStorage.removeItem("nexus.study.v1"); } catch { /* ignore */ }
+  try { ["zia:studyMode", "zia:sessionId", "zia:demo"].forEach((k) => sessionStorage.removeItem(k)); } catch { /* ignore */ }
+  if (recordings) {
+    try { Object.keys(localStorage).filter((k) => k.startsWith("zia:events") || k === "nexus.telemetry.v1").forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
+  }
+  window.dispatchEvent(new Event(STUDY_CHANGE_EVENT));
 }
 
 export const studyTasks = Object.entries(studyTaskTargets).map(([id, t]) => ({ id, title: t.title, hint: t.hint }));

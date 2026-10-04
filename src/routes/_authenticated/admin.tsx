@@ -9,7 +9,7 @@ import { exportCorpus } from "@/zia/lib/runtime.js";
 import { toNDJSON, summarize, labelGateDecisions } from "@/zia/lib/corpus.js";
 import { analyzeStudy, comparisonsToCSV, gateRowsToCSV, mergeEvents, parseNDJSON, participantsToCSV } from "@/zia/lib/analysis.js";
 import { ensureZiaStore, downloadText } from "@/lib/ziaData";
-import { studyTaskCriteria } from "@/lib/study";
+import { nextParticipantId, resetParticipantsOnThisMachine, studyTaskCriteria } from "@/lib/study";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => simpleMeta("Researcher dashboard", "Sessions, corpus export, and A/B balance."),
@@ -65,8 +65,31 @@ function Dashboard() {
           )}
         </div>
       </div>
+      <ResetParticipants />
       <ArmComparison includeDemo={includeDemo} includeResearcher={includeResearcher} />
     </PageShell>
+  );
+}
+
+/** Start numbering again at P-001 on this lab machine (participants' study state lives in each browser). */
+function ResetParticipants() {
+  const [next, setNext] = useState(() => nextParticipantId());
+  const [wipe, setWipe] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const reset = () => {
+    if (!window.confirm(`Reset participants on this machine?\n\nNumbering restarts at P-001 and the current participant and group are cleared.${wipe ? "\n\nAll recordings in this browser will also be DELETED. Export them first." : "\n\nRecordings already in this browser are kept."}`)) return;
+    resetParticipantsOnThisMachine({ recordings: wipe });
+    setNext(nextParticipantId());
+    setDone(wipe ? "Reset done. Numbering restarts at P-001; recordings deleted." : "Reset done. Numbering restarts at P-001; recordings kept.");
+  };
+  return (
+    <section className={`${card} mt-4`} aria-labelledby="reset-participants">
+      <h2 id="reset-participants" className="font-semibold text-ink">Reset participants</h2>
+      <p className="mt-2 text-sm text-muted-foreground">Next number on this machine: <strong className="text-ink">{next}</strong>. Resetting restarts numbering at P-001 and clears the current participant, their group and study progress in this browser. Do it on each lab machine. Account roles are reset in Supabase with <code>supabase/reset-participants.sql</code>.</p>
+      <label className="mt-3 flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={wipe} onChange={(e) => setWipe(e.target.checked)} />Also delete all recordings in this browser</label>
+      <button className={`${btnOutline} mt-3`} onClick={reset}>Reset participants on this machine</button>
+      {done && <p className="mt-2 text-sm text-success" aria-live="polite">{done}</p>}
+    </section>
   );
 }
 

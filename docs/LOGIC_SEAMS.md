@@ -103,6 +103,11 @@ Removed (superseded by src/zia): `src/core/*`, `src/hooks/useGazeTracker.ts`, `s
 ## Roles (researcher and participant)
 - Both roles take the same study flow (consent → participant setup → calibration → tasks) and get every feature of
   their arm. AccountBar shows "My study" / "Try the study" for both; researchers also get the Dashboard (server-checked).
+- Setup is one step, "Generate participant number": the next number on this machine, with its counterbalanced arm
+  assigned silently (participants are not shown it). The arm is saved with the number in `nexus.study.v1`, so closing
+  the browser no longer drops it. Researchers can type a number, pick the arm and run without a camera.
+- Reset: dashboard "Reset participants on this machine" (numbering back to P-001, current participant/arm cleared,
+  recordings optionally deleted); `supabase/reset-participants.sql` resets account roles and calibration dates.
 - Researchers can pick the arm and run without a camera on the setup page. `RoleStamp` puts `role` on every event;
   the dashboard leaves researcher sessions out of the arm comparison unless "Include researcher test sessions" is ticked.
 - Accessibility settings (`lib/a11yPrefs.ts`, applied by `A11yPrefs`) work on every page for both roles. "Turn off
