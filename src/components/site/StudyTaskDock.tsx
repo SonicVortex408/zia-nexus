@@ -15,11 +15,11 @@ const COLLAPSE_KEY = "nexus.taskDock.collapsed";
 export function StudyTaskDock() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [study, setStudy] = useState<StudySession>({});
-  const [collapsed, setCollapsed] = useState(false);
+  const [userToggled, setUserToggled] = useState<boolean | null>(null);
   useEffect(() => {
     const sync = () => setStudy(readStudy());
     sync();
-    try { setCollapsed(sessionStorage.getItem(COLLAPSE_KEY) === "1"); } catch { /* ignore */ }
+    try { const v = sessionStorage.getItem(COLLAPSE_KEY); if (v != null) setUserToggled(v === "1"); } catch { /* ignore */ }
     return subscribeStudy(sync);
   }, []);
 
@@ -27,31 +27,33 @@ export function StudyTaskDock() {
   const inStudy = Boolean(study.consentAt && study.participantId && !study.sus);
   if (!inStudy || !SHOPPING_ROUTES.some((r) => r.test(pathname))) return null;
 
+  // cart/checkout: start collapsed so the order summary (and its hesitation help) stays visible
+  const isCheckoutFlow = /^\/(cart|checkout)$/.test(pathname);
+  const isCollapsed = userToggled ?? isCheckoutFlow;
   const active = activeTaskId(tasks);
   const done = studyTasks.filter((t) => tasks[t.id]?.finishedAt).length;
   const allDone = done === studyTasks.length;
   const toggle = () => {
-    setCollapsed((c) => {
-      try { sessionStorage.setItem(COLLAPSE_KEY, c ? "0" : "1"); } catch { /* ignore */ }
-      return !c;
-    });
+    const next = !isCollapsed;
+    setUserToggled(next);
+    try { sessionStorage.setItem(COLLAPSE_KEY, next ? "1" : "0"); } catch { /* ignore */ }
   };
 
   return (
     <aside
       data-gaze-ignore
       aria-label="Study tasks"
-      className="fixed bottom-4 right-4 z-[70] w-[min(20rem,calc(100vw-2rem))] rounded-2xl bg-surface-elevated/95 text-ink shadow-lg ring-1 ring-border backdrop-blur"
+      className="fixed bottom-4 right-4 z-40 w-[min(20rem,calc(100vw-2rem))] rounded-2xl bg-surface-elevated/95 text-ink shadow-lg ring-1 ring-border backdrop-blur"
     >
-      <button type="button" onClick={toggle} aria-expanded={!collapsed} className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left">
+      <button type="button" onClick={toggle} aria-expanded={!isCollapsed} className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left">
         <span className="flex items-center gap-2 text-sm font-semibold">
           <ClipboardList aria-hidden className="h-4 w-4 text-brand" />
           Study tasks
           <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-ink-muted">{done}/{studyTasks.length}</span>
         </span>
-        {collapsed ? <ChevronUp aria-hidden className="h-4 w-4" /> : <ChevronDown aria-hidden className="h-4 w-4" />}
+        {isCollapsed ? <ChevronUp aria-hidden className="h-4 w-4" /> : <ChevronDown aria-hidden className="h-4 w-4" />}
       </button>
-      {!collapsed && (
+      {!isCollapsed && (
         <div className="border-t border-border px-4 pb-4 pt-3">
           <ol className="space-y-3">
             {studyTasks.map((t, i) => {

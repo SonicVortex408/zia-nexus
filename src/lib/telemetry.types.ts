@@ -9,6 +9,8 @@
  *   • extension events used by the ZIA engine for analysis: session, calibration, aoi_visit, dwell, strategy, gate, morph
  *   • optional envelope fields stamped by the runtime: id, schema, epochMs, sessionId, participantId
  *   • quality: live tracking quality (ok | poor | lost) with reasons — failure modes, never intent
+ *   • assist: decision-support suggestions (compare / reassure), applied=false in the static arm
+ *   • UIActionName gains compare_add, compare_open, assist_accept, assist_dismiss
  *   • UIActionName gains sus_submit so the survey score is in the corpus for the arm comparison
  */
 import { z } from "zod";
@@ -55,6 +57,7 @@ export const UI_ACTIONS = [
   "expand", "collapse", "reorder", "highlight", "revert", "search_submit", "search_suggestion_click",
   "details_open", "details_dismiss", "filter_change", "sort_change", "category_click", "product_view",
   "add_to_cart", "wishlist_add", "cart_open", "checkout_start", "checkout_step", "task_start", "task_complete", "sus_submit",
+  "compare_add", "compare_open", "assist_accept", "assist_dismiss",
 ] as const;
 export type UIActionName = (typeof UI_ACTIONS)[number];
 
@@ -82,6 +85,9 @@ export interface GateEvent extends TelemetryEnvelope {
   passed?: Record<string, boolean>; wouldReveal?: boolean; inputs?: Record<string, unknown>; thresholds?: Record<string, unknown>;
 }
 export interface MorphEvent extends TelemetryEnvelope { type: "morph"; t: number; cardId: string; phase: "start" | "complete" | "reverse" }
+export interface AssistEvent extends TelemetryEnvelope {
+  type: "assist"; t: number; kind: "compare" | "reassure"; reason: string; applied?: boolean; ids?: string[]; scope?: string;
+}
 export type TrackingQuality = "ok" | "poor" | "lost";
 export interface QualityEvent extends TelemetryEnvelope {
   type: "quality"; t: number; state: TrackingQuality; prev?: TrackingQuality; reasons?: string[];
@@ -90,7 +96,7 @@ export interface QualityEvent extends TelemetryEnvelope {
 
 export type TelemetryEvent =
   | GazeEvent | IntentEvent | UIAction
-  | SessionEvent | CalibrationEvent | AoiVisitEvent | DwellEvent | StrategyEvent | GateEvent | MorphEvent | QualityEvent;
+  | SessionEvent | CalibrationEvent | AoiVisitEvent | DwellEvent | StrategyEvent | GateEvent | MorphEvent | QualityEvent | AssistEvent;
 
 const envelope = {
   catalogVersion: z.string().optional(),
@@ -117,6 +123,7 @@ export const telemetryEventSchema = z.discriminatedUnion("type", [
   z.object({ ...envelope, type: z.literal("strategy"), t, label: pattern, scores: z.record(z.string(), z.number()), confidence: z.number().finite(), held: z.boolean().optional() }),
   z.object({ ...envelope, type: z.literal("gate"), t, cardId: z.string().min(1), action: z.enum(["reveal", "none"]), reason: z.string().min(1), passed: z.record(z.string(), z.boolean()).optional(), wouldReveal: z.boolean().optional(), inputs: z.record(z.string(), z.unknown()).optional(), thresholds: z.record(z.string(), z.unknown()).optional() }),
   z.object({ ...envelope, type: z.literal("morph"), t, cardId: z.string().min(1), phase: z.enum(["start", "complete", "reverse"]) }),
+  z.object({ ...envelope, type: z.literal("assist"), t, kind: z.enum(["compare", "reassure"]), reason: z.string().min(1), applied: z.boolean().optional(), ids: z.array(z.string()).optional(), scope: z.string().optional() }),
   z.object({ ...envelope, type: z.literal("quality"), t, state: quality, prev: quality.optional(), reasons: z.array(z.string()).optional(), metrics: z.record(z.string(), z.number().nullable()).optional() }),
 ]);
 

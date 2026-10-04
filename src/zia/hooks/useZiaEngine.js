@@ -5,6 +5,7 @@ import { gazeBus } from "../lib/gazeBus.js";
 import { resolveAOI } from "../lib/aoi.js";
 import { createEngine } from "../lib/engine.js";
 import { adaptiveStore } from "../lib/adaptiveStore.js";
+import { assistStore } from "../lib/assistStore.js";
 import { readLayoutFromDOM, readCTARects } from "../lib/layout.js";
 import { track } from "../lib/telemetry.js";
 import { uiBus } from "../lib/uiEvents.js";
@@ -15,7 +16,7 @@ export function useZiaEngine({ enabled, mode = "adaptive", demo = false, quality
 
   useEffect(() => {
     if (!enabled) return;
-    const engine = createEngine({ emit: (type, payload, t) => track(type, payload, t), adaptive: adaptiveStore, mode });
+    const engine = createEngine({ emit: (type, payload, t) => track(type, payload, t), adaptive: adaptiveStore, assist: assistStore, mode });
     engineRef.current = engine;
     engine.setQuality(quality);
 

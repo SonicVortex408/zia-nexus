@@ -5,7 +5,7 @@ export const STAGE_OBJECTIVE = { browsing: "engage", refining: "build", evaluati
 const EVENT_STAGE = {
   search_submit: "refining", search_suggestion_click: "refining", filter_change: "refining",
   sort_change: "refining", category_click: "refining",
-  product_view: "evaluating", details_open: "evaluating", compare_open: "evaluating",
+  product_view: "evaluating", details_open: "evaluating", compare_open: "evaluating", compare_add: "evaluating",
   wishlist_add: "deciding", add_to_cart: "deciding", cart_open: "deciding",
   checkout_start: "committing", checkout_step: "committing",
 };

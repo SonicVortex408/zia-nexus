@@ -20,10 +20,20 @@ The finished pipeline lives in `src/zia/` (see `src/zia/README.md`). Search for 
 | Study mode | src/components/seams/StudyMode.tsx → src/zia/lib/studyMode.js | Decision gate (input) | `assignStudyMode(participantNumber, {urlMode?, allowOverride?})` | Counterbalanced; first wins; override only researchers on setup | participant | WIRED |
 | Signal quality | src/zia/lib/quality.js, src/zia/hooks/useSignalQuality.js | WebGazer (health) | `createQualityMonitor(cfg)`, `useSignalQuality({enabled, demo}) → 'ok'\|'poor'\|'lost'` | Real; luminance from the hidden WebGazer video; logs `quality` events | ZiaRuntime → useZiaEngine quality, EyeTracker chip | WIRED |
 | Transparency cue | src/zia/hooks/useAdaptiveState.js (`useAdaptiveReason`) | Decision gate (consumer) | `(aoiId) => {source,intent,strategy,fixationMs,cumulativeMs} \| null` | "Shown because you looked here" + struggle assist inside the overlay panel | ProductCard | WIRED |
+| Compare assist | src/zia/lib/engine.js (+ assistStore.js, hooks/useAssist.js) | Intent states → assist | `assistStore.set({kind:'compare', ids})` on entering struggle | Adaptive: "Torn between them?" prompt (CompareTray); static: `assist` event with applied=false | engine → CompareTray | WIRED |
+| Checkout hesitation | src/zia/lib/hesitation.js, hooks/useAssist.js (`useHesitationAssist`) | Intent states → assist | dwell on `cart-summary`/`checkout-cta` ≥ 2.5 s without acting, or 20 s idle | Adaptive: reassurance panel under the cart buttons; static: counterfactual event | cart route | WIRED |
+| Gaze bubble | src/zia/components/gaze/GazeBubble.jsx | WebGazer (feedback) | `<GazeBubble errorPx quality />`, `?bubble=0` hides | Outlined transparent circle sized from calibration error | ZiaRuntime | WIRED |
 | A/B analysis | src/zia/lib/analysis.js | Analytics | `analyzeStudy(events, {tasks})`, `participantsToCSV`, `comparisonsToCSV`, `gateRowsToCSV` | Real, pure; task criteria from `studyTaskCriteria` (src/lib/study.ts) | admin | WIRED |
 | Export / delete | src/zia/lib/runtime.js, corpus.js | Event queue | `exportCorpus(opts)`, `deleteMyData()`, `toNDJSON`, `summarize` | Real, browser-only | debrief, admin | WIRED |
 
 Removed (superseded by src/zia): `src/core/*`, `src/hooks/useGazeTracker.ts`, `src/components/site/CalibrationGrid.tsx`, `src/lib/calibration.ts`, calibrate `onPointCaptured`.
+
+## Seams changed (decision support)
+
+- Gate stare path (`gate.stareMs` 1500): one long continuous look passes the strategy check even when no strategy is known yet;
+  the cost model still decides (≈2 s in practice). Glances never reveal. `closeGraceMs` 700 → 1500; GSAP morph slowed (0.85 s).
+- New `assist` event and UI actions `compare_add`, `compare_open`, `assist_accept`, `assist_dismiss` (additive).
+- Catalog-only decision stats (src/lib/insights.ts): rating rank, price vs category average, value score, closest alternatives.
 
 ## Seams changed (core completion)
 

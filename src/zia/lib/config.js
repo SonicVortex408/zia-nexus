@@ -82,15 +82,31 @@ export const LOGIC_CONFIG = {
     fallbackDistancePx: 300,
   },
 
+  // Decision-support assists (adaptive arm shows them; static arm logs them as counterfactuals)
+  assist: {
+    cooldownMs: 45000, // at most one compare suggestion per 45 s
+    minCardDwellMs: 400, // a card must have been looked at this long to be part of the suggestion
+    maxCards: 3,
+  },
+  hesitation: {
+    watchTypes: ["cart-summary", "checkout-cta"],
+    actions: ["checkout_start", "add_to_cart", "cart_open", "assist_dismiss"],
+    gazeMs: 2500, // PILOT: looking at the total / checkout button this long without acting
+    idleMs: 20000, // PILOT: or no action at all on the cart page
+  },
+
   gate: {
     fixationMs: 900, // continuous dwell on the card (>> 350ms Midas guard)
+    // Stare path: a sustained, continuous look counts as intent even before a search strategy is known
+    // (participants expect "I stared at it → it opened"). The cost model still has to agree (≈2 s in practice).
+    stareMs: 1500, // PILOT
     cumulativeMs: 1500,
     allowedIntents: ["focus", "struggle"],
     allowedStrategies: ["serial", "foraging"],
     minStrategyConfidence: 0.5,
     minDeltaSec: 0.3,
     cooldownMs: 2500,
-    closeGraceMs: 700,
+    closeGraceMs: 1500, // look away this long before the panel retracts (700 felt jumpy with webcam noise)
     maxOpenMs: 20000,
     falseTriggerMs: 3000, // closed by glance-away within this => counted as false trigger
     suppressAfterFalseMs: 15000,

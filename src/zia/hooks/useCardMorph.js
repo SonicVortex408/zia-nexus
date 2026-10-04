@@ -28,14 +28,14 @@ export function useCardMorph(cardRef, cardId, open) {
           tl.current = gsap
             .timeline({
               paused: true,
-              defaults: { ease: "power3.out", overwrite: "auto" },
+              defaults: { ease: "power2.inOut", overwrite: "auto" },
               onStart: () => track("morph", { cardId, phase: "start" }),
               onComplete: () => track("morph", { cardId, phase: "complete" }),
               onReverseComplete: () => track("morph", { cardId, phase: "reverse" }),
             })
-            .fromTo(panel, { autoAlpha: 0, yPercent: 6, clipPath: "inset(100% 0% 0% 0%)" }, { autoAlpha: 1, yPercent: 0, clipPath: "inset(0% 0% 0% 0%)", duration: 0.45 * d })
-            .to(image, { scale: 1.04, duration: 0.45 * d }, 0)
-            .from(rows, { autoAlpha: 0, y: 8, stagger: 0.04 * d, duration: 0.3 * d }, 0.15 * d);
+            .fromTo(panel, { autoAlpha: 0, yPercent: 6, clipPath: "inset(100% 0% 0% 0%)" }, { autoAlpha: 1, yPercent: 0, clipPath: "inset(0% 0% 0% 0%)", duration: 0.85 * d })
+            .to(image, { scale: 1.04, duration: 0.85 * d }, 0)
+            .from(rows, { autoAlpha: 0, y: 10, stagger: 0.09 * d, duration: 0.5 * d }, 0.3 * d);
         }
       );
     },
@@ -46,7 +46,7 @@ export function useCardMorph(cardRef, cardId, open) {
     () => {
       if (!tl.current) return;
       if (open) tl.current.timeScale(1).play();
-      else tl.current.timeScale(1.6).reverse(); // retreat faster than entry
+      else tl.current.timeScale(1.25).reverse(); // retreat a little faster than entry, never abruptly
     },
     { dependencies: [open] }
   );

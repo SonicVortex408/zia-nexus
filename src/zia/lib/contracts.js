@@ -12,6 +12,7 @@ export const EVENT_TYPES = Object.freeze({
   GATE: "gate", // { cardId, action, reason, passed, inputs, thresholds }
   MORPH: "morph", // GSAP timing only: { cardId, phase:'start'|'complete'|'reverse' }
   UI: "ui", // { action, aoiId, reason, ... }  (host UIAction: expand/collapse/revert are emitted by the engine)
+  ASSIST: "assist", // { kind:'compare'|'reassure', ids?, reason, applied }  decision-support suggestion (applied=false in static arm)
   QUALITY: "quality", // { state:'ok'|'poor'|'lost', prev, reasons[], metrics }  live tracking quality (lib/quality)
 });
 
@@ -27,6 +28,7 @@ const REQUIRED = {
   morph: ["cardId", "phase"],
   ui: ["action", "aoiId", "reason"],
   quality: ["state"],
+  assist: ["kind", "reason"],
 };
 
 export function validateEvent(e) {

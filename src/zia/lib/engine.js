@@ -12,7 +12,7 @@ import { GAZE_CONFIG, LOGIC_CONFIG } from "./config.js";
 
 const ACTION_EVENTS = new Set(["click", "scroll", "keydown", "search_submit", "filter_change", "sort_change", "category_click", "add_to_cart", "wishlist_add", "product_view", "checkout_start"]);
 
-export function createEngine({ emit, adaptive, mode = "adaptive", config = LOGIC_CONFIG, gazeConfig = GAZE_CONFIG }) {
+export function createEngine({ emit, adaptive, assist = null, mode = "adaptive", config = LOGIC_CONFIG, gazeConfig = GAZE_CONFIG }) {
   const C = config;
   const scan = createScanpath({ ...C.scanpath, cardType: C.cardType });
   const dwell = createDwellTracker(gazeConfig.dwell);
@@ -27,6 +27,7 @@ export function createEngine({ emit, adaptive, mode = "adaptive", config = LOGIC
   let lastEvalT = -Infinity, lastGazeLogT = -Infinity, lastStrategyLogT = -Infinity, lastStrategyLabel = null;
   const lastGateKey = new Map();
   let held = null; // last non-unknown strategy estimate
+  let lastAssistT = -Infinity;
   const pointerHist = [];
   let pointer = { x: null, y: null, moving: false, nearCTA: false };
 
@@ -68,6 +69,20 @@ export function createEngine({ emit, adaptive, mode = "adaptive", config = LOGIC
       lastStrategyLabel = strategy.label;
       lastStrategyLogT = t;
       emit("strategy", { label: strategy.label, scores: strategy.scores, confidence: strategy.confidence, held: !!strategy.held, evidence: strategy.evidence }, t);
+    }
+    // Decision paralysis: on entering 'struggle', suggest comparing the cards the gaze keeps bouncing between.
+    if (ir.changed && ir.state === "struggle" && t - lastAssistT >= C.assist.cooldownMs) {
+      const ids = Object.entries(long.dwellByCard)
+        .filter(([, ms]) => ms >= C.assist.minCardDwellMs)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, C.assist.maxCards)
+        .map(([id]) => id);
+      if (ids.length >= 2) {
+        lastAssistT = t;
+        const applied = mode === "adaptive" && quality === "ok";
+        if (applied) assist?.set({ kind: "compare", ids, reason: "struggle", t });
+        emit("assist", { kind: "compare", ids, reason: "struggle", applied, evidence: ir.evidence?.features }, t);
+      }
     }
     const stageNow = stage.current(t);
     const currentCardId = t - lastSampleT <= C.staleSampleMs ? lastCardId : null;
@@ -168,6 +183,7 @@ export function createEngine({ emit, adaptive, mode = "adaptive", config = LOGIC
     for (const v of scan.flush()) emit("aoi_visit", v, v.end);
     const open = adaptive.openCardId();
     if (open) close(open, "manual", t ?? lastSampleT);
+    assist?.clear();
   }
   function snapshot() {
     return { intent: intent.state(), strategy: lastStrategyLabel, openCardId: adaptive.openCardId(), gate: gate.stats(), quality, mode, layoutCount: layout.count };

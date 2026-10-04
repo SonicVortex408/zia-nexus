@@ -1,11 +1,12 @@
 import { useEffect } from "react";
 import { trackUI } from "@/zia/lib/uiEvents.js";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { Lock, Minus, Plus, RotateCcw, ShieldCheck, Star, Trash2, Truck, X } from "lucide-react";
 import { PageShell, btn, btnOutline, card } from "@/components/site/PageShell";
 import { simpleMeta } from "@/lib/pages";
 import { store } from "@/lib/store";
-import { productImage } from "@/lib/catalog";
+import { productImage, stockLabel } from "@/lib/catalog";
+import { useHesitationAssist } from "@/zia/hooks/useAssist.js";
 import { useCartTotals } from "@/lib/useCartTotals";
 
 export const Route = createFileRoute("/_authenticated/cart")({
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/_authenticated/cart")({
 function CartPage() {
   useEffect(() => { trackUI("cart_open"); }, []);
   const { lines, subtotal, shipping, total } = useCartTotals();
+  const [reassure, dismissReassure] = useHesitationAssist({ enabled: lines.length > 0, scope: "cart" }) as [boolean, () => void];
   if (!lines.length) return (
     <PageShell title="Your cart" intro="Your cart is empty."><Link to="/shop" className={btn}>Continue shopping</Link></PageShell>
   );
@@ -39,14 +41,57 @@ function CartPage() {
             </li>
           ))}
         </ul>
-        <aside className={`${card} h-fit space-y-3`}>
+        <aside className={`${card} h-fit space-y-3`} data-aoi-type="cart-summary" data-aoi-id="cart-summary">
+          <FreeShippingProgress subtotal={subtotal} />
           <div className="flex justify-between text-sm"><span>Subtotal</span><span>${subtotal}</span></div>
           <div className="flex justify-between text-sm"><span>Shipping</span><span>{shipping ? `$${shipping}` : "Free"}</span></div>
           <div className="flex justify-between border-t border-border pt-3 font-semibold"><span>Total</span><span>${total}</span></div>
-          <Link to="/checkout" onClick={() => trackUI("checkout_start")} className={`${btn} w-full`}>Checkout</Link>
+          <Link to="/checkout" onClick={() => trackUI("checkout_start")} className={`${btn} w-full`} data-aoi-type="checkout-cta" data-aoi-id="checkout">Checkout</Link>
           <Link to="/shop" className={`${btnOutline} w-full`}>Keep shopping</Link>
+          <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground"><Lock aria-hidden className="h-3 w-3" />Secure checkout · 30-day returns</p>
+          {/* Below the buttons on purpose: appearing never moves the Checkout button */}
+          {reassure && <Reassurance lines={lines} shipping={shipping} subtotal={subtotal} onClose={() => { trackUI("assist_dismiss", { aoiId: "cart-summary", reason: "reassure" }); dismissReassure(); }} />}
         </aside>
       </div>
     </PageShell>
+  );
+}
+
+const FREE_SHIPPING_AT = 75; // same rule as useCartTotals and the Shipping & Returns page
+
+function FreeShippingProgress({ subtotal }: { subtotal: number }) {
+  const left = Math.max(0, FREE_SHIPPING_AT - subtotal);
+  const pct = Math.min(100, Math.round((subtotal / FREE_SHIPPING_AT) * 100));
+  return (
+    <div className="rounded-xl bg-muted/60 p-3">
+      <p className="flex items-center gap-1.5 text-xs font-semibold text-ink"><Truck aria-hidden className="h-3.5 w-3.5" />{left > 0 ? `$${left} away from free shipping` : "You've unlocked free shipping"}</p>
+      <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-border" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Progress to free shipping">
+        <span className="block h-full rounded-full bg-ink transition-[width] duration-700" style={{ width: `${pct}%` }} />
+      </span>
+    </div>
+  );
+}
+
+type Line = ReturnType<typeof useCartTotals>["lines"][number];
+
+/** Hesitation reassurance: only facts from the catalog and the store policy — no countdowns, no invented scarcity. */
+function Reassurance({ lines, shipping, subtotal, onClose }: { lines: Line[]; shipping: number; subtotal: number; onClose: () => void }) {
+  const reviews = lines.reduce((n, l) => n + l.product.reviewCount, 0);
+  const avgRating = lines.reduce((n, l) => n + l.product.rating, 0) / lines.length;
+  const scarce = lines.filter((l) => l.product.stockStatus === "low_stock" || l.product.stockStatus === "limited");
+  return (
+    <div role="status" data-gaze-ignore className="fade-up rounded-xl bg-brand-subtle p-4 ring-1 ring-brand/20">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-sm font-semibold text-ink">Still deciding? Here's what you're getting</p>
+        <button type="button" aria-label="Dismiss" onClick={onClose} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-surface"><X className="h-3.5 w-3.5" /></button>
+      </div>
+      <ul className="mt-3 space-y-2 text-xs text-ink">
+        <li className="flex gap-2"><Star aria-hidden className="h-3.5 w-3.5 shrink-0 fill-rating text-rating" />Your picks average {avgRating.toFixed(1)}★ across {reviews} reviews.</li>
+        <li className="flex gap-2"><RotateCcw aria-hidden className="h-3.5 w-3.5 shrink-0" />Changed your mind later? Return unused items within 30 days for a full refund.</li>
+        <li className="flex gap-2"><Truck aria-hidden className="h-3.5 w-3.5 shrink-0" />{shipping ? `Shipping is $${shipping}; add $${FREE_SHIPPING_AT - subtotal} more and it's free.` : "Shipping is free on this order."}</li>
+        <li className="flex gap-2"><ShieldCheck aria-hidden className="h-3.5 w-3.5 shrink-0" />No account fees or hidden costs: the total above is what you pay.</li>
+        {scarce.length > 0 && <li className="flex gap-2 text-ink-muted">Heads-up: {scarce.map((l) => `${l.product.name} (${stockLabel(l.product).toLowerCase()})`).join(", ")}.</li>}
+      </ul>
+    </div>
   );
 }

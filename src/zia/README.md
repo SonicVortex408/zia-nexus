@@ -46,8 +46,11 @@ Transparency: `useAdaptiveReason(id)` returns `{source:'gaze', intent, strategy,
 Static arm: same DOM, same manual "Details" button, same animation; the engine simply never opens cards.
 
 ## Design decisions to confirm with supervisors
-1. Slide "Focus → Leave alone" vs "auto-reveal on sustained intent": implemented as a NON-intrusive overlay allowed in Focus/Struggle;
-   layout re-arrangement and the Abandon "intervene" action are not implemented (seam: intent events).
+1. Slide "Focus → Leave alone" vs "auto-reveal on sustained intent": implemented as a NON-intrusive overlay allowed in Focus/Struggle,
+   plus a stare path (one ≈2 s continuous look). Struggle additionally offers a compare suggestion; checkout hesitation shows a
+   reassurance panel built only from catalog/policy facts (no countdowns or invented scarcity). Layout re-arrangement is not implemented.
+5. The participant-visible gaze bubble (GazeBubble) can change where people look: keep it identical in both arms or disable it
+   with `?bubble=0` for formal sessions.
 2. Bailly "directed search" is mapped to Todi "recall"; foraging needs real groups (category) — a flat grid reports ~0.
 3. Strategy is held for `strategy.holdMs` after scanning stops (a stare is not a new strategy).
 4. Static arm logs `wouldReveal` counterfactuals (shadow mode) — disclose in consent/analysis.

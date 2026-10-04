@@ -15,7 +15,9 @@ export function createGate(cfg, stageCfg) {
       stage: !!stageCfg.adaptAllowed[c.stage],
       intent: g.allowedIntents.includes(c.intent),
       fixation: c.fixationMs >= g.fixationMs || c.cumulativeMs >= g.cumulativeMs,
-      strategy: g.allowedStrategies.includes(c.strategy?.label) && (c.strategy?.confidence ?? 0) >= g.minStrategyConfidence,
+      strategy:
+        (g.allowedStrategies.includes(c.strategy?.label) && (c.strategy?.confidence ?? 0) >= g.minStrategyConfidence) ||
+        (g.stareMs != null && c.fixationMs >= g.stareMs), // stare path: one long continuous look
       delta: (c.cost?.deltaMin ?? -Infinity) >= g.minDeltaSec,
     };
     const safety = { other_card_open: openCardId != null && openCardId !== c.cardId,
@@ -34,7 +36,7 @@ export function createGate(cfg, stageCfg) {
       t: c.t, cardId: c.cardId, action, reason: already ? "already_open" : failed ?? "ok", passed, safety,
       inputs: { intent: c.intent, stage: c.stage, fixationMs: c.fixationMs, cumulativeMs: c.cumulativeMs,
         strategy: c.strategy?.label, strategyConfidence: c.strategy?.confidence, deltaMin: c.cost?.deltaMin, pWantsDetails: c.cost?.pWantsDetails },
-      thresholds: { fixationMs: g.fixationMs, cumulativeMs: g.cumulativeMs, minStrategyConfidence: g.minStrategyConfidence, minDeltaSec: g.minDeltaSec, allowedIntents: g.allowedIntents, allowedStrategies: g.allowedStrategies },
+      thresholds: { fixationMs: g.fixationMs, stareMs: g.stareMs, cumulativeMs: g.cumulativeMs, minStrategyConfidence: g.minStrategyConfidence, minDeltaSec: g.minDeltaSec, allowedIntents: g.allowedIntents, allowedStrategies: g.allowedStrategies },
     };
   }
 
