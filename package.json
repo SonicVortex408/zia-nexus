@@ -1,5 +1,6 @@
 {
   "name": "tanstack_start_ts",
+  "description": "Intent-Driven UX that intercepts micro-hesitations to drastically reduce cart abandonment and decision paralysis.",
   "private": true,
   "sideEffects": false,
   "type": "module",

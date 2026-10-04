@@ -1,5 +1,7 @@
 # Aura Marketplace
 
+> Intent-Driven UX that intercepts micro-hesitations to drastically reduce cart abandonment and decision paralysis.
+
 Build static e-commerce product grid UI using Tailwind CSS, create responsive card components, implement CSS Grid layout system. Make it as a marketplace domain e commerce platform. It should be like amazon but original and fluid.
 
 This project was built with [Lovable](https://lovable.dev).
