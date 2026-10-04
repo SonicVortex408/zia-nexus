@@ -42,6 +42,11 @@ Removed (superseded by src/zia): `src/core/*`, `src/hooks/useGazeTracker.ts`, `s
   10 s with no filter change → one-tap filter from `filterSuggest`). `assist` kinds `price_hint` / `reading` / `filter`, reason `gaze_dwell`.
 - Between-page ordering: `orderByInterest` (src/lib/interest.ts) sorts shop/category grids by looked-at subcategory on page entry
   (never while on the page); `assist` kind `reorder`, reason `page_entry`; "default order" opt-out.
+- Cart inspector (src/components/commerce/inspect): 1.5 s gaze on a cart line (progress ring from 0.35 s; buttons excluded)
+  morphs it open: framer-motion shared layout (thumbnail → 3D stage), three.js procedural model per product type in its
+  colorway (drag/zoom/turn), full specs + catalog context (GSAP stagger), 6-month price line (recharts, GSAP draw). Price
+  history is SIMULATED, seeded per product (`priceHistory.ts`), labelled as sample data. Closed items are not reopened by
+  gaze for 30 s. `assist` kind `inspect`; ui `inspect_open` / `inspect_close` (reason gaze | manual | user_dismiss | escape).
 - `WhyChangedPanel` + `adaptationLog`: every applied adaptation in plain words (repeats within 10 min collapse).
 - `decisions.ts`: comparison memory → cart "Chosen over X: $50 cheaper · …". Debrief: `attentionSummary` (src/zia/lib/analysis.js).
 - Gaze-driven UI (popover, suggestions, resume, micro-assists, reorder) is adaptive-arm only; the static arm logs `assist` with applied=false.

@@ -52,6 +52,7 @@ export function startAdaptationLog() {
         price_hint: [`Explained the price of ${name(e.aoiId)}`, ["You looked at the price for a while."]],
         reading: [`Enlarged the details text for ${name(e.aoiId)}`, ["You were reading the small details text for a while."]],
         filter: ["Suggested a filter", [e.detail ?? "Your eyes kept scanning the filters without choosing one."]],
+        inspect: [`Opened a 3D view of ${name(e.aoiId)}`, ["You looked at it in your cart for a while: specs and price history to settle it before checkout."]],
         reorder: ["Put products like the ones you looked at first", [e.detail ?? "Based on how long you looked at each product. You can switch back to the default order."]],
       };
       const m = map[e.kind ?? ""];
