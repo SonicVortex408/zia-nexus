@@ -60,8 +60,10 @@ async function loadWebgazer() {
  *  onCalibrationResult(result)  every attempt: { accepted, meanErrorPx, attempt }
  *  onCalibrated(result)         once the participant continues: same + { forced?, demo? }
  *  showPredictionDot            show WebGazer's red dot (keep false in study mode)
+ *  quality                      live tracking quality; the chip tells the participant when adaptation is paused
+ *  demo                         session-sticky demo flag from the host (the URL query is lost on navigation)
  */
-export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDot = false }) {
+export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDot = false, quality = "ok", demo: demoProp = false }) {
   const [phase, setPhase] = useState("loading"); // loading|error|calibrating|validating|result|active
   const [error, setError] = useState(null);
   const [demo, setDemo] = useState(false);
@@ -81,7 +83,7 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
   useEffect(() => {
     if (typeof window === "undefined") return;
     let cancelled = false;
-    const isDemo = new URLSearchParams(window.location.search).get("demo") === "1";
+    const isDemo = demoProp || new URLSearchParams(window.location.search).get("demo") === "1";
     setDemo(isDemo);
     smootherRef.current = new GazeSmoother({ ...GAZE_CONFIG.kalman, ...GAZE_CONFIG.outlier });
 
@@ -308,9 +310,17 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
   return (
     <div
       data-gaze-ignore
+      role="status"
+      aria-live="polite"
       className="pointer-events-none fixed bottom-4 left-4 z-50 rounded-full bg-ink/85 px-3 py-1 font-mono text-[11px] text-surface"
     >
-      {demo ? "DEMO · mouse as gaze" : `Gaze on · ±${result?.meanErrorPx ?? "?"}px`}
+      {demo
+        ? "DEMO · mouse as gaze"
+        : quality === "lost"
+          ? "Gaze paused · face not found"
+          : quality === "poor"
+            ? "Gaze paused · low tracking quality"
+            : `Gaze on · ±${result?.meanErrorPx ?? "?"}px`}
     </div>
   );
 }

@@ -6,8 +6,10 @@ import { PageShell, btn, btnOutline, card } from "@/components/site/PageShell";
 import { getResearchSummary, getResearcherAccess } from "@/lib/admin.functions";
 import { simpleMeta } from "@/lib/pages";
 import { exportCorpus } from "@/zia/lib/runtime.js";
-import { toNDJSON, summarize } from "@/zia/lib/corpus.js";
+import { toNDJSON, summarize, labelGateDecisions } from "@/zia/lib/corpus.js";
+import { analyzeStudy, comparisonsToCSV, gateRowsToCSV, mergeEvents, parseNDJSON, participantsToCSV } from "@/zia/lib/analysis.js";
 import { ensureZiaStore, downloadText } from "@/lib/ziaData";
+import { studyTaskCriteria } from "@/lib/study";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => simpleMeta("Researcher dashboard", "Sessions, corpus export, and A/B balance."),
@@ -60,6 +62,80 @@ function Dashboard() {
           )}
         </div>
       </div>
+      <ArmComparison includeDemo={includeDemo} />
     </PageShell>
+  );
+}
+
+type Report = ReturnType<typeof analyzeStudy>;
+type Comparison = Report["comparisons"][number];
+const fmt = (v: number | null | undefined, d = 2) => (v == null || !Number.isFinite(v) ? "—" : v.toFixed(d));
+const fmtP = (p: number | null | undefined) => (p == null ? "—" : p < 0.001 ? "<.001" : p.toFixed(3));
+
+/** Adaptive vs static: task time, success, errors and SUS, from this browser and/or imported NDJSON exports. */
+function ArmComparison({ includeDemo }: { includeDemo: boolean }) {
+  const [imported, setImported] = useState<{ name: string; events: object[] }[]>([]);
+  const [useLocal, setUseLocal] = useState(true);
+  const [report, setReport] = useState<Report | null>(null);
+  const [events, setEvents] = useState<object[]>([]);
+  const taskIds = Object.keys(studyTaskCriteria);
+
+  const addFiles = async (files: FileList | null) => {
+    if (!files) return;
+    const next = await Promise.all([...files].map(async (f) => ({ name: f.name, events: parseNDJSON(await f.text()) })));
+    setImported((cur) => [...cur, ...next]);
+  };
+  const run = () => {
+    let local: object[] = [];
+    if (useLocal) { ensureZiaStore(); local = exportCorpus({ includeDemo })?.events ?? []; }
+    const all = mergeEvents(local, ...imported.map((f) => f.events));
+    setEvents(all);
+    setReport(analyzeStudy(all, { tasks: studyTaskCriteria, includeDemo }));
+  };
+  const stamp = () => new Date().toISOString().slice(0, 10);
+  const rowLabel = (c: Comparison) =>
+    c.kind === "rate"
+      ? [`${fmt((c.adaptive.rate ?? NaN) * 100, 0)}% (${c.adaptive.successes}/${c.adaptive.n})`, `${fmt((c.static.rate ?? NaN) * 100, 0)}% (${c.static.successes}/${c.static.n})`, "Fisher", fmtP(c.fisher?.p), "—"]
+      : [`${fmt(c.adaptive.mean)} ± ${fmt(c.adaptive.sd)} (n=${c.adaptive.n})`, `${fmt(c.static.mean)} ± ${fmt(c.static.sd)} (n=${c.static.n})`, `U=${fmt(c.mannWhitney?.U, 1)}`, `${fmtP(c.mannWhitney?.p)} / ${fmtP(c.welch?.p)}`, fmt(c.cohensD)];
+
+  return (
+    <section className={`${card} mt-4`} aria-labelledby="arm-comparison">
+      <h2 id="arm-comparison" className="font-semibold text-ink">Adaptive vs static comparison</h2>
+      <p className="mt-2 text-sm text-muted-foreground">Task completion time, success, errors and SUS per arm. Each lab browser keeps its own recordings: add the NDJSON exports from every machine, then analyse. Duplicate events are merged.</p>
+      <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-ink">
+        <label className="flex items-center gap-2"><input type="checkbox" checked={useLocal} onChange={(e) => setUseLocal(e.target.checked)} />Include this browser's corpus</label>
+        <label className={btnOutline}>Add NDJSON files<input type="file" accept=".ndjson,.jsonl,application/x-ndjson" multiple className="sr-only" onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} /></label>
+        <button className={btn} onClick={run}>Analyse</button>
+      </div>
+      {imported.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Imported: {imported.map((f) => `${f.name} (${f.events.length})`).join(", ")} · <button className="underline" onClick={() => setImported([])}>clear</button></p>}
+      {report && (
+        <div className="mt-4 space-y-4">
+          <p className="text-sm text-ink-muted">{report.participants.length} participants · adaptive {report.arms.adaptive} · static {report.arms.static}{report.arms.unknown ? ` · unassigned ${report.arms.unknown}` : ""} · {events.length} events</p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-xs">
+              <thead className="text-muted-foreground"><tr><th className="py-1 pr-3">Metric</th><th className="pr-3">Adaptive</th><th className="pr-3">Static</th><th className="pr-3">Test</th><th className="pr-3">p (MW / Welch)</th><th>Cohen's d</th></tr></thead>
+              <tbody className="text-ink">
+                {report.comparisons.map((c) => <tr key={c.metric} className="border-t border-border">
+                  <td className="py-1 pr-3 font-medium">{c.metric}</td>{rowLabel(c).map((v, i) => <td key={i} className="pr-3">{v}</td>)}
+                </tr>)}
+              </tbody>
+            </table>
+          </div>
+          <dl className="grid grid-cols-2 gap-1 text-xs text-ink-muted md:grid-cols-4">
+            <dt>Adaptive reveals</dt><dd className="text-ink">{report.adaptation.adaptive.reveals}</dd>
+            <dt>False-trigger rate</dt><dd className="text-ink">{fmt(report.adaptation.adaptive.falseTriggerRate * 100, 1)}%</dd>
+            <dt>Dismissals</dt><dd className="text-ink">{report.adaptation.adaptive.dismissals}</dd>
+            <dt>Static would reveal</dt><dd className="text-ink">{report.adaptation.static.wouldHaveRevealed}</dd>
+          </dl>
+          <ul className="list-disc pl-5 text-xs text-muted-foreground">{report.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+          <div className="flex flex-wrap gap-3">
+            <button className={btnOutline} onClick={() => downloadText(participantsToCSV(report, taskIds), `nexus-participants-${stamp()}.csv`, "text/csv")}>Participants (CSV)</button>
+            <button className={btnOutline} onClick={() => downloadText(comparisonsToCSV(report), `nexus-comparison-${stamp()}.csv`, "text/csv")}>Comparison (CSV)</button>
+            <button className={btnOutline} onClick={() => downloadText(JSON.stringify(report, null, 2), `nexus-report-${stamp()}.json`, "application/json")}>Full report (JSON)</button>
+            <button className={btnOutline} onClick={() => downloadText(gateRowsToCSV(labelGateDecisions(events)), `nexus-gate-labels-${stamp()}.csv`, "text/csv")}>Gate decisions for ML (CSV)</button>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }

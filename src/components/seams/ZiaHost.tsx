@@ -3,7 +3,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { ZiaRuntime } from "@/zia/components/gaze/ZiaRuntime.jsx";
 import { CATALOG_VERSION } from "@/data/catalog";
 import { CALIBRATION_START_EVENT, readStudy, writeStudy } from "@/lib/study";
-import { useSearchFlag, useStudyMode } from "./StudyMode";
+import { useDemoFlag, useStudyMode } from "./StudyMode";
 
 /** Routes where an already-running, calibrated session may continue. */
 const TRACKING_ROUTES = [/^\/shop$/, /^\/product\//, /^\/search$/, /^\/category\//, /^\/cart$/, /^\/checkout$/, /^\/task$/];
@@ -12,7 +12,7 @@ const TRACKING_ROUTES = [/^\/shop$/, /^\/product\//, /^\/search$/, /^\/category\
 export function ZiaHost() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const mode = useStudyMode();
-  const demo = useSearchFlag("demo") === "1";
+  const demo = useDemoFlag();
   const navigate = useNavigate();
   const [study, setStudy] = useState<{ consent: boolean; pid: string | null }>({ consent: false, pid: null });
   const [cameraRequested, setCameraRequested] = useState(false);

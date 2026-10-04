@@ -2,7 +2,9 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageShell, btn, card } from "@/components/site/PageShell";
 import { simpleMeta } from "@/lib/pages";
-import { writeStudy } from "@/lib/study";
+import { susScore, writeStudy } from "@/lib/study";
+import { ensureZiaStore } from "@/lib/ziaData";
+import { trackUI } from "@/zia/lib/uiEvents.js";
 
 export const Route = createFileRoute("/_authenticated/sus")({
   head: () => simpleMeta("Usability survey", "System Usability Scale questionnaire for the NEXUS study."),
@@ -29,7 +31,7 @@ function Sus() {
   const complete = answers.every((a) => a !== undefined);
   return (
     <PageShell eyebrow="Study · Step 4" title="Usability survey" intro="1 = strongly disagree, 5 = strongly agree.">
-      <form className="grid max-w-3xl gap-4" onSubmit={(e) => { e.preventDefault(); writeStudy({ sus: answers as number[], feedback }); navigate({ to: "/debrief" }); }}>
+      <form className="grid max-w-3xl gap-4" onSubmit={(e) => { e.preventDefault(); writeStudy({ sus: answers as number[], feedback }); ensureZiaStore(); trackUI("sus_submit", { score: susScore(answers as number[]), answers }); navigate({ to: "/debrief" }); }}>
         {questions.map((q, i) => (
           <fieldset key={q} className={card}>
             <legend className="text-sm font-medium text-ink">{i + 1}. {q}</legend>

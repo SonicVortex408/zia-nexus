@@ -13,7 +13,8 @@ WebGazer → Kalman (lib/kalman) → gazeBus → resolveAOI (lib/aoi)
         cost: predicted Δ seconds per strategy, min over plausible lib/costModel  (Quade 2010 + Todi 2021)
         gate: fixation · strategy · Δ · safety → reveal | none     lib/gate
    → adaptiveStore (per-card external store) → useAdaptiveState → useCardMorph (GSAP)
-   → every stage emits events → telemetry.track → eventQueue → localStorage → corpus export
+   → every stage emits events → telemetry.track → eventQueue → localStorage → corpus export → analysis (A/B report)
+quality monitor (lib/quality): sample rate · jitter · off-screen · frame luminance → ok | poor | lost → engine.setQuality
 ```
 
 ## Files
@@ -32,11 +33,16 @@ WebGazer → Kalman (lib/kalman) → gazeBus → resolveAOI (lib/aoi)
 | hooks/useCardMorph.js | GSAP timeline, interruptible |
 | lib/studyMode.js | counterbalanced arm assignment |
 | lib/corpus.js, replay.js | export, summaries, labelled gate rows, deterministic replay |
+| lib/quality.js, hooks/useSignalQuality.js | live tracking quality (face lost, low light, jitter, off-screen) with hysteresis; pauses adaptation |
+| lib/analysis.js | A/B comparison: per-participant task time / success / errors / SUS, Welch t, Mann–Whitney U, Cohen's d, Fisher exact, CSV |
+| components/gaze/GazeTrailOverlay.jsx | `?debug=1` visual debugger: raw vs smoothed trail, AOI outline, numbered scanpath, intent/strategy/quality strip |
 
 ## Card contract (Lovable markup ⇄ logic)
 `data-aoi-type="product-card"` + `data-aoi-id={id}` (+ optional `data-aoi-group`, `data-aoi-part`);
 overlay panel `data-aoi-type="product-details"` `data-aoi-id={id+"-details"}` positioned absolutely;
 `data-morph="media|image|panel|row"`; call `useAdaptiveState(id)`, `useCardMorph(ref,id,open)`, `trackUI("details_dismiss",{cardId})`.
+Transparency: `useAdaptiveReason(id)` returns `{source:'gaze', intent, strategy, fixationMs, cumulativeMs}` while the ENGINE has the card open
+(null for manual opens) — the card shows "Shown because you looked here"; a struggle reveal adds `data-assist="1"` (larger text, 44px close target).
 Static arm: same DOM, same manual "Details" button, same animation; the engine simply never opens cards.
 
 ## Design decisions to confirm with supervisors
@@ -45,6 +51,16 @@ Static arm: same DOM, same manual "Details" button, same animation; the engine s
 2. Bailly "directed search" is mapped to Todi "recall"; foraging needs real groups (category) — a flat grid reports ~0.
 3. Strategy is held for `strategy.holdMs` after scanning stops (a stare is not a new strategy).
 4. Static arm logs `wouldReveal` counterfactuals (shadow mode) — disclose in consent/analysis.
+
+## Failure modes (tracking quality)
+| Condition | Detected by | Effect |
+|---|---|---|
+| Face out of view / camera stalled | sample rate < `quality.lostHz` | `lost`: intent `unknown`, no reveals, chip "Gaze paused · face not found" |
+| Low light (≈50 lux) | frame luminance < `quality.minLuma` | `poor`: adaptation paused, logged with reason `low_light` |
+| Noisy predictions | median |raw − smoothed| > `quality.maxJitterPx` | `poor` (`jitter`) |
+| Looking away from screen | > `quality.maxOffscreen` raw samples off-screen | `poor` (`offscreen`) |
+| Inaccurate calibration (forced continue) | validation error | `poor` for the whole session |
+Every change is a `quality` event; `analysis.participantRows` counts drops per participant. Lost tracking is never read as abandonment.
 
 ## Tuning loop
 1. Record: `createRecorder` (lib/replay.js) or export a session's gaze + hit + ui events.

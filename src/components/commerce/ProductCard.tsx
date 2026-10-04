@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { Star } from "lucide-react";
+import { Eye, Star } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { useAdaptiveState } from "@/hooks/useAdaptiveState";
+import { useAdaptiveReason, useAdaptiveState, type AdaptiveReason } from "@/hooks/useAdaptiveState";
 import { useCardMorph } from "@/zia/hooks/useCardMorph.js";
 import { trackUI } from "@/zia/lib/uiEvents.js";
 import { badgeClasses, badgeTone, primaryBadge, productImage, stockLabel, type Product } from "@/lib/catalog";
@@ -17,6 +17,10 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
   const adaptive = useAdaptiveState(product.id);
   const [manualOpen, setManualOpen] = useState(false); // user-initiated; identical in both study arms
   const expanded = adaptive === "expanded" || manualOpen;
+  // Transparency: when the ENGINE opened the panel, say so ("because you looked here"); a struggle reveal also gets
+  // the accessibility assist (larger text, 44px close target). Both live inside the overlay, so layout never shifts.
+  const why = useAdaptiveReason(product.id) as AdaptiveReason | null;
+  const gazeOpened = adaptive === "expanded" && !manualOpen && why?.source === "gaze";
   // LOGIC-SEAM: GSAP morphing — WIRED. src/zia/hooks/useCardMorph.js owns the panel animation.
   useCardMorph(ref, product.id, expanded);
   const closeDetails = () => { setManualOpen(false); trackUI("details_dismiss", { cardId: product.id }); };
@@ -63,11 +67,18 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
           aria-label={`${product.name} details`}
           aria-hidden={!expanded}
           data-state={expanded ? "open" : "closed"}
+          data-assist={gazeOpened && why?.intent === "struggle" ? "1" : undefined}
           className={`absolute inset-x-3 top-12 rounded-xl bg-surface-elevated/95 p-3 text-xs text-ink-muted ring-1 ring-border backdrop-blur invisible opacity-0 ${expanded ? "" : "pointer-events-none"}`}
         >
+          {gazeOpened && (
+            <p className="mb-1.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-brand" title={`Opened after you looked at this product for ${(why.cumulativeMs / 1000).toFixed(1)}s. Close it and it stays closed.`}>
+              <Eye aria-hidden className="h-3 w-3" />
+              Shown because you looked here
+            </p>
+          )}
           <p data-morph="row">{product.shortDescription}</p>
           <dl data-morph="row" className="mt-2 grid grid-cols-2 gap-1">{Object.entries(product.specs).slice(0, 2).map(([k, v]) => <div key={k}><dt className="font-semibold text-ink">{k}</dt><dd>{v}</dd></div>)}</dl>
-          {expanded && <button data-morph="row" onClick={closeDetails} className="mt-2 text-[11px] font-semibold text-ink underline">Close</button>}
+          {expanded && <button data-morph="row" data-assist-target onClick={closeDetails} className="mt-2 text-[11px] font-semibold text-ink underline">Close</button>}
         </div>
         <Button
           onClick={() => { store.add(product.id); toast.success(`${product.name} added to cart`); }}

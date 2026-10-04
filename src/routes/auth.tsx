@@ -1,7 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Eye } from "lucide-react";
-import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/auth")({
@@ -36,16 +35,15 @@ function AuthPage() {
   async function handleGoogle() {
     setError(null);
     setLoading(true);
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: `${window.location.origin}/auth`,
+    // Supabase redirects to Google and back to /auth; the session listener above then forwards to /shop.
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/auth` },
     });
-    if (result.error) {
+    if (error) {
       setError("Google sign-in didn't complete. Please try again.");
       setLoading(false);
-      return;
     }
-    if (result.redirected) return;
-    navigate({ to: "/shop", replace: true });
   }
 
   return (

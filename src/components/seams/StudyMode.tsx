@@ -19,6 +19,24 @@ export function useSearchFlag(key: string): string | undefined {
   });
 }
 
+const DEMO_KEY = "zia:demo";
+/**
+ * ?demo=1 sticks for the browser session (until ?demo=0 or data deletion): in-app navigation drops the query,
+ * and a demo run must never start stamping its events as real participant data mid-session.
+ */
+export function useDemoFlag(): boolean {
+  const flag = useSearchFlag("demo");
+  const [sticky, setSticky] = useState(false);
+  useEffect(() => {
+    try {
+      if (flag === "1") sessionStorage.setItem(DEMO_KEY, "1");
+      else if (flag === "0") sessionStorage.removeItem(DEMO_KEY);
+      setSticky(sessionStorage.getItem(DEMO_KEY) === "1");
+    } catch { setSticky(false); }
+  }, [flag]);
+  return flag === "1" || (flag !== "0" && sticky);
+}
+
 export function readStoredStudyMode(): StudyMode | null {
   try { const v = sessionStorage.getItem(KEY); return v === "adaptive" || v === "static" ? v : null; } catch { return null; }
 }

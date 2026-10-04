@@ -18,6 +18,20 @@ export const GAZE_CONFIG = {
     maxMeanErrorPx: 150, // PILOT
     forceContinueAfterAttempts: 3,
   },
+  // Live signal quality (lib/quality). Adaptation pauses while not 'ok'; it is never read as user intent.
+  quality: {
+    windowMs: 2000,
+    evalEveryMs: 500,
+    lostHz: 3, // fewer samples than this = face lost / camera stalled
+    minHz: 8, // PILOT: WebGazer usually delivers 15–30 Hz with a face in view
+    maxJitterPx: 160, // PILOT: median |raw − smoothed|; rises sharply in low light
+    maxOffscreen: 0.5, // fraction of raw samples outside the viewport (+margin)
+    offscreenMarginPx: 80,
+    minLuma: 45, // PILOT: mean frame luminance 0–255; ≈ 50 lux desk light on a typical webcam
+    lumaEveryMs: 1000,
+    enterMs: 1000, // a problem must persist this long before quality drops
+    recoverMs: 2000, // and be gone this long before it recovers (hysteresis)
+  },
   ignoreSelector:
     "[data-gaze-ignore], #webgazerVideoContainer, #webgazerFaceOverlay, #webgazerFaceFeedbackBox, #webgazerGazeDot",
 };
