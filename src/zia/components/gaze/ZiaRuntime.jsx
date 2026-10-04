@@ -30,7 +30,7 @@ export function ZiaRuntime({ enabled = true, mode = "adaptive", demo = false, pa
 
   // live signal quality (face lost, low light, jitter) pauses adaptation; a forced calibration keeps it off for good
   const live = useSignalQuality({ enabled: enabled && ready && calibrated, demo });
-  const quality = calibrationQuality === "ok" ? live : calibrationQuality;
+  const quality = calibrationQuality === "ok" ? live.state : calibrationQuality;
   useZiaEngine({ enabled: enabled && ready && calibrated, mode, demo, quality });
 
   if (!enabled || !ready) return null;
@@ -38,6 +38,7 @@ export function ZiaRuntime({ enabled = true, mode = "adaptive", demo = false, pa
     <>
       <EyeTracker
           quality={quality}
+          qualityReasons={live.reasons}
           demo={demo}
           onCalibrationResult={(r) => track("calibration", r)}
           onCalibrated={(r) => {

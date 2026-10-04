@@ -12,13 +12,18 @@ export const GAZE_CONFIG = {
   // Display/AOI stabilisation: hold the point still during a fixation, follow real moves (lib/gazeCorrection)
   fixation: { windowMs: 300, dispersionPx: 90, saccadeMs: 80, driftAlpha: 0.08 }, // PILOT
   // Validation-fitted per-axis correction (offset + compression) — slopes outside this range → offset only
-  correction: { minSlope: 0.6, maxSlope: 1.8 },
+  correction: { minSlope: 0.6, maxSlope: 1.8, lambda: 0.0005 }, // ridge on the non-linear terms (features are small: u³ ≈ 0.1); LOO guards over-fitting
+  // Bubble smoothing: 1€ filter (Casiez et al. 2012) — PILOT
+  oneEuro: { minCutoff: 0.6, beta: 0.007, dCutoff: 1.0 },
   // Implicit drift correction from clicks on interactive elements
   drift: {
     enabled: true,
     alpha: 0.25,
     maxErrPx: 220, // larger errors: assume the participant was not looking at what they clicked
     maxOffsetPx: 200,
+    sigmaPx: 260, // RBF width: how far one click's correction reaches
+    w0: 0.25, // pull toward "no correction" far from clicks
+    maxPoints: 40,
     lookbackMs: 350, // gaze estimate = mean of the samples just before the click
     selector: "button, a, [role='button'], input, select, label, [data-aoi-type]",
   },
@@ -26,8 +31,8 @@ export const GAZE_CONFIG = {
   dwell: { thresholdMs: 350, graceMs: 120, heartbeatMs: 100 }, // Midas-touch guard only
   calibration: {
     clicksPerPoint: 5,
-    validationMs: 2200,
-    validationSettleMs: 900,
+    validationMs: 1650, // × 13 dots ≈ 21 s
+    validationSettleMs: 650,
     maxMeanErrorPx: 150, // PILOT
     forceContinueAfterAttempts: 3,
   },
@@ -44,6 +49,8 @@ export const GAZE_CONFIG = {
     lumaEveryMs: 1000,
     enterMs: 1000, // a problem must persist this long before quality drops
     recoverMs: 2000, // and be gone this long before it recovers (hysteresis)
+    // PILOT: head pose vs calibration — face centre moved > 30 % of face size, or 15 % closer/further
+    head: { maxShift: 0.3, minScale: 0.85, maxScale: 1.15 },
   },
   ignoreSelector:
     "[data-gaze-ignore], #webgazerVideoContainer, #webgazerFaceOverlay, #webgazerFaceFeedbackBox, #webgazerGazeDot",

@@ -87,3 +87,19 @@ describe("reveal transparency metadata", () => {
     expect(adaptive.getMeta("c3")).toBeNull();
   });
 });
+
+import { faceBox, headChange } from "../quality.js";
+describe("head pose vs calibration", () => {
+  const mesh = (cx, cy, size) => Array.from({ length: 20 }, (_, i) => [cx - size / 2 + (i % 5) * (size / 4), cy - size / 2 + Math.floor(i / 5) * (size / 3), 0]);
+  it("flags a moved head as poor quality (head_moved), not a still one", () => {
+    const base = faceBox(mesh(320, 240, 200));
+    expect(headChange(base, faceBox(mesh(330, 245, 205))).shift).toBeLessThan(0.1);
+    const m = createQualityMonitor(Q);
+    for (let t = 0; t < 5000; t += 50) m.feed({ t, x: 400, y: 300, rawX: 400, rawY: 300, vw: 1280, vh: 800 });
+    m.setHead(headChange(base, faceBox(mesh(420, 240, 200)))); // moved half a face width
+    const r = run(m, 0, 5000);
+    expect(r.state).toBe("poor");
+    expect(r.reasons).toContain("head_moved");
+    expect(faceBox([])).toBeNull();
+  });
+});

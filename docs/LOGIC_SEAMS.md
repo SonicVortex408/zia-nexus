@@ -28,6 +28,16 @@ The finished pipeline lives in `src/zia/` (see `src/zia/README.md`). Search for 
 
 Removed (superseded by src/zia): `src/core/*`, `src/hooks/useGazeTracker.ts`, `src/components/site/CalibrationGrid.tsx`, `src/lib/calibration.ts`, calibrate `onPointCaptured`.
 
+## Seams changed (edge accuracy)
+
+- Validation is now 13 dots (3×3 at 6/50/94 % + 4 at 28/72 %): 5 levels per axis, needed because symmetric edge compression
+  looks linear through 3 levels. `chooseCorrection` picks identity / affine / cubic-polynomial (Cerrolaza et al. 2008/2012) by
+  leave-one-out error, and the participant-facing accuracy is that LOO error (not in-sample).
+- Click drift is a local Gaussian-RBF field (σ 260 px): corrections stay where the clicks were.
+- Bubble smoothing: 1€ filter (Casiez et al. 2012). Gaze within 80 px past an edge snaps to the edge for AOI + bubble.
+- Quality: `head_moved` when the face (WebGazer face mesh) moves > 30 % of its size or ±15 % in scale from the calibration pose.
+- Simulated WebGazer-like data with edge compression: right-edge error 133 → 26 px, overall 86 → 25 px.
+
 ## Seams changed (gaze accuracy)
 
 - `lib/gazeCorrection.js`: the 5-dot validation now fits x' = a·x + b per axis (slopes outside 0.6–1.8 → offset only) and keeps it

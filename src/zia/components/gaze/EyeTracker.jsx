@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { GazeSmoother } from "../../lib/kalman.js";
 import { gazeBus } from "../../lib/gazeBus.js";
 import { GAZE_CONFIG } from "../../lib/config.js";
-import { IDENTITY, applyCorrection, createDriftCorrector, createFixationStabilizer, fitCorrection } from "../../lib/gazeCorrection.js";
+import { IDENTITY, applyCorrection, chooseCorrection, createDriftCorrector, createFixationStabilizer } from "../../lib/gazeCorrection.js";
 import { track } from "../../lib/telemetry.js";
 
 const CDN_SRC = "https://cdn.jsdelivr.net/npm/webgazer@3.3.0/dist/webgazer.min.js";
@@ -23,12 +23,12 @@ const CALIBRATION_POINTS = [
   { id: 9, style: { bottom: "10%", right: "10%" } },
 ];
 
+// 13 dots, 5 levels per axis out to the screen edges: needed to measure (and correct) edge compression.
+const EDGE_SNAP_PX = 80;
 const VALIDATION_POINTS = [
   { xPct: 50, yPct: 50 },
-  { xPct: 20, yPct: 20 },
-  { xPct: 80, yPct: 20 },
-  { xPct: 20, yPct: 80 },
-  { xPct: 80, yPct: 80 },
+  ...[6, 50, 94].flatMap((y) => [6, 50, 94].map((x) => ({ xPct: x, yPct: y }))).filter((p) => !(p.xPct === 50 && p.yPct === 50)),
+  { xPct: 28, yPct: 28 }, { xPct: 72, yPct: 28 }, { xPct: 28, yPct: 72 }, { xPct: 72, yPct: 72 },
 ];
 
 function loadScript(src) {
@@ -65,7 +65,7 @@ async function loadWebgazer() {
  *  quality                      live tracking quality; the chip tells the participant when adaptation is paused
  *  demo                         session-sticky demo flag from the host (the URL query is lost on navigation)
  */
-export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDot = false, quality = "ok", demo: demoProp = false }) {
+export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDot = false, quality = "ok", qualityReasons = [], demo: demoProp = false }) {
   const [phase, setPhase] = useState("loading"); // loading|error|calibrating|validating|result|active
   const [error, setError] = useState(null);
   const [demo, setDemo] = useState(false);
@@ -131,7 +131,10 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
             recent.push({ x: s.x, y: s.y, t });
             while (recent.length && t - recent[0].t > 1000) recent.shift();
             // rawX/rawY = after calibration correction, before smoothing (the correction itself is logged once)
-            gazeBus.emit({ x: s.x, y: s.y, fx: f.x, fy: f.y, fixating: f.fixating, rawX: d.x, rawY: d.y, t });
+            // just past an edge = looking AT the edge (WebGazer overshoots there); far past = looking away
+            const snap = (v, max) => (v < 0 && v > -EDGE_SNAP_PX ? 0 : v > max - 1 && v < max + EDGE_SNAP_PX ? max - 1 : v);
+            const fx = snap(f.x, window.innerWidth), fy = snap(f.y, window.innerHeight);
+            gazeBus.emit({ x: s.x, y: s.y, fx, fy, fixating: f.fixating, rawX: d.x, rawY: d.y, t });
           });
 
         return webgazer.begin().then(() => {
@@ -196,25 +199,28 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
     if (vIndex >= VALIDATION_POINTS.length) {
       const errs = validationErrs.current.filter(Number.isFinite);
       const rawMean = errs.length ? errs.reduce((a, b) => a + b, 0) / errs.length : Infinity;
-      // fit offset + compression per axis, then measure the error that remains after correcting
+      // pick identity / affine / polynomial by leave-one-out error on the 13 dots (honest: each dot is
+      // scored by a model fitted WITHOUT it), so the reported error is not an in-sample flattery
       const pts = validationPts.current.filter((p) => p.samples.length);
       const mean = (arr) => arr.reduce((a, b) => a + b, 0) / arr.length;
-      const correction = fitCorrection(
+      const chosen = chooseCorrection(
         pts.map((p) => ({ tx: p.tx, ty: p.ty, px: mean(p.samples.map((q) => q.x)), py: mean(p.samples.map((q) => q.y)) })),
-        GAZE_CONFIG.correction
+        { W: window.innerWidth, H: window.innerHeight, ...GAZE_CONFIG.correction }
       );
-      const corrErrs = pts.map((p) => mean(p.samples.map((q) => { const c = applyCorrection(correction, q.x, q.y); return Math.hypot(c.x - p.tx, c.y - p.ty); })));
-      const corrected = corrErrs.length ? mean(corrErrs) : Infinity;
-      const useCorrection = Number.isFinite(corrected) && corrected < rawMean;
-      const finalErr = useCorrection ? corrected : rawMean;
+      const loo = chosen.looErrorPx[chosen.kind];
+      const useCorrection = chosen.kind !== "identity" && loo != null && loo < rawMean;
+      const finalErr = useCorrection ? loo : rawMean;
+      const correction = chosen.model;
       correctionRef.current = useCorrection ? correction : { ...IDENTITY };
       smootherRef.current?.reset();
       stabRef.current.reset();
       const r = {
         accepted: finalErr <= GAZE_CONFIG.calibration.maxMeanErrorPx,
         meanErrorPx: Number.isFinite(finalErr) ? Math.round(finalErr) : null,
-        rawErrorPx: Number.isFinite(rawMean) ? Math.round(rawMean) : null, // before correction (corrected value is in-sample)
-        correction: useCorrection ? Object.fromEntries(Object.entries(correction).map(([k, v]) => [k, +v.toFixed(3)])) : null,
+        rawErrorPx: Number.isFinite(rawMean) ? Math.round(rawMean) : null, // before correction
+        correction: useCorrection ? chosen.kind : null, // 'affine' | 'poly'
+        correctionModel: useCorrection ? JSON.parse(JSON.stringify(correction, (k, v) => (typeof v === "number" ? +v.toFixed(5) : v))) : null,
+        looErrorPx: chosen.looErrorPx,
         attempt: attemptRef.current,
       };
       setResult(r);
@@ -381,7 +387,9 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
         ? "DEMO · mouse as gaze"
         : quality === "lost"
           ? "Gaze paused · face not found"
-          : quality === "poor"
+          : quality === "poor" && qualityReasons.includes("head_moved")
+            ? "Gaze paused · move back to where you calibrated"
+            : quality === "poor"
             ? "Gaze paused · low tracking quality"
             : `Gaze on · ±${result?.meanErrorPx ?? "?"}px`}
     </div>

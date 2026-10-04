@@ -26,7 +26,7 @@ quality monitor (lib/quality): sample rate · jitter · off-screen · frame lumi
 | lib/contracts.js, telemetry.js | event schema, context stamping (studyMode, demo, catalogVersion) |
 | lib/eventQueue.js, runtime.js | batched persistence, quota-safe, per-participant delete |
 | lib/kalman.js, gazeBus.js, aoi.js, dwell.js | signal + AOI + fixation |
-| lib/gazeCorrection.js | per-axis correction fitted on the 5-dot check (offset + compression), click drift correction, fixation stabiliser |
+| lib/gazeCorrection.js | 13-dot correction (identity / affine / cubic polynomial by leave-one-out), local RBF click-drift field, fixation stabiliser, 1€ filter |
 | lib/layout.js | reading-order layout (needed by the search models) |
 | lib/scanpath.js, strategy.js, intent.js, stage.js | interpretation |
 | lib/costModel.js, gate.js | simulate-before-morph + explicit gating |
@@ -66,6 +66,7 @@ Static arm: same DOM, same manual "Details" button, same animation; the engine s
 | Noisy predictions | median |raw − smoothed| > `quality.maxJitterPx` | `poor` (`jitter`) |
 | Looking away from screen | > `quality.maxOffscreen` raw samples off-screen | `poor` (`offscreen`) |
 | Inaccurate calibration (forced continue) | validation error | `poor` for the whole session |
+| Head moved since calibration | face-mesh box shift > 30 % / scale ±15 % | `poor` (`head_moved`), chip "move back to where you calibrated" |
 Every change is a `quality` event; `analysis.participantRows` counts drops per participant. Lost tracking is never read as abandonment.
 
 ## Tuning loop

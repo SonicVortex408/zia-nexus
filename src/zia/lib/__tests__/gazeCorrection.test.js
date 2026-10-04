@@ -65,3 +65,52 @@ describe("fixation stabilizer", () => {
     expect(st.step({ x: 302, y: 300, t: 643 }).x).toBeLessThan(310);
   });
 });
+
+import { chooseCorrection, fitPolynomialCorrection, createOneEuroFilter } from "../gazeCorrection.js";
+
+describe("13-point polynomial correction (edges)", () => {
+  // WebGazer-like: ridge shrinkage that grows toward the edges (tanh-shaped) + offset; the 13-dot validation grid
+  const squeeze = (t, size, k, off) => size / 2 + (size / 2) * Math.tanh(k * (t - size / 2) / (size / 2)) * 0.95 / Math.tanh(k) + off;
+  const grid = [...[6, 50, 94].flatMap((a) => [6, 50, 94].map((b) => [a, b])), [28, 28], [72, 28], [28, 72], [72, 72]].map(([a, b]) => ({ tx: (a / 100) * W, ty: (b / 100) * H }));
+  const pts = grid.map(({ tx, ty }) => ({ tx, ty, px: squeeze(tx, W, 1.6, -60), py: squeeze(ty, H, 1.3, 20) }));
+  it("chooses the polynomial when edges are squeezed non-linearly, and it beats affine at the right edge", () => {
+    const r = chooseCorrection(pts, { W, H, ...GAZE_CONFIG.correction });
+    expect(r.kind).toBe("poly");
+    expect(r.looErrorPx.poly).toBeLessThan(r.looErrorPx.affine);
+    const affine = fitCorrection(pts, GAZE_CONFIG.correction);
+    const edge = { tx: 0.97 * W, ty: 0.5 * H };
+    const pred = { x: squeeze(edge.tx, W, 1.6, -60), y: squeeze(edge.ty, H, 1.3, 20) };
+    const ep = applyCorrection(r.model, pred.x, pred.y), ea = applyCorrection(affine, pred.x, pred.y);
+    expect(Math.abs(ep.x - edge.tx)).toBeLessThan(Math.abs(ea.x - edge.tx));
+    expect(Math.abs(ep.x - edge.tx)).toBeLessThan(25);
+  });
+  it("keeps the simpler model when the data is already linear", () => {
+    const lin = grid.map(({ tx, ty }) => ({ tx, ty, px: 0.8 * tx + 50, py: ty - 30 }));
+    expect(chooseCorrection(lin, { W, H, ...GAZE_CONFIG.correction }).kind).toBe("affine");
+    expect(fitPolynomialCorrection(lin.slice(0, 4), { W, H })).toBeNull();
+  });
+});
+
+describe("local drift field", () => {
+  it("a right-edge click correction stays local: the left side is untouched", () => {
+    const d = createDriftCorrector(GAZE_CONFIG.drift);
+    for (let i = 0; i < 6; i++) d.noteClick({ x: 1300, y: 450 }, d.apply(1200, 450)); // right edge reads 100 px short
+    expect(Math.abs(d.apply(1200, 450).x - 1300)).toBeLessThan(10);
+    expect(Math.abs(d.apply(150, 450).x - 150)).toBeLessThan(2);
+  });
+});
+
+describe("1€ filter", () => {
+  it("removes jitter at rest and follows a fast jump with little lag", () => {
+    const f = createOneEuroFilter(GAZE_CONFIG.oneEuro);
+    let seed = 3;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 30;
+    const rest = [];
+    for (let t = 0; t < 2000; t += 16) rest.push(f.step(500 + rnd(), 400 + rnd(), t).x);
+    const tail = rest.slice(-60);
+    expect(Math.max(...tail) - Math.min(...tail)).toBeLessThan(8); // raw spans ~30 px
+    let x;
+    for (let t = 2000; t < 2300; t += 16) x = f.step(1100, 400, t).x;
+    expect(x).toBeGreaterThan(1050); // within 300 ms of a 600 px jump
+  });
+});
