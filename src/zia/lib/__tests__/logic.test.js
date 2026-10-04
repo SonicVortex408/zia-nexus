@@ -225,7 +225,7 @@ describe("gate", () => {
     ["stage", { stage: "committing" }],
     ["intent", { intent: "abandon" }],
     ["fixation", { fixationMs: 400, cumulativeMs: 500 }],
-    ["strategy", { strategy: { label: "recall", confidence: 0.9 } }],
+    ["strategy", { strategy: { label: "recall", confidence: 0.9 }, fixationMs: 1000 }], // below the stare path
     ["delta", { cost: { deltaMin: 0.1 } }],
     ["near_cta", { pointer: { nearCTA: true } }],
     ["pointer_moving", { pointer: { moving: true } }],

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { a11yPrefs } from "@/lib/a11yPrefs";
 import { ShoppingBag, User, Menu, X, Filter, Crosshair } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useEffect } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { z } from "zod";
 import heroImg from "@/assets/hero-marketplace.jpg";
@@ -14,7 +14,11 @@ import { FilterSidebar, PriceChecks, SortSelect } from "@/components/commerce/Ca
 import { SearchBox } from "@/components/commerce/SearchBox";
 import { AccountBar } from "@/components/AccountBar";
 import { Button } from "@/components/ui/button";
-import { readStudy } from "@/lib/study";
+import { hasCurrentConsent, readStudy } from "@/lib/study";
+import { registerFilterTarget } from "@/lib/filterSuggest";
+import { orderByInterest, startInterestTracking } from "@/lib/interest";
+import { readStoredStudyMode } from "@/components/seams/StudyMode";
+import { track } from "@/zia/lib/telemetry.js";
 
 
 export const Route = createFileRoute("/_authenticated/shop")({
@@ -39,13 +43,26 @@ function MarketplaceHome() {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<CatalogFilterState>(defaultFilters);
   const [hasConsent, setHasConsent] = useState(false);
-  useEffect(() => setHasConsent(Boolean(readStudy().consentAt)), []);
+  useEffect(() => setHasConsent(hasCurrentConsent(readStudy())), []);
   const cartCount = useStore(selectCartCount);
   const setQuery = (next: string) => void navigate({ to: ".", search: { q: next }, replace: true });
 
+  // one-tap filter suggestions (gaze micro-assist) apply through this page's own state
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
+  useEffect(() => { registerFilterTarget({ get: () => filtersRef.current, set: setFilters }); return () => registerFilterTarget(null); }, []);
+  // Between-page personalisation: decided ONCE on entering the page (never reshuffles what is on screen).
+  const [personal] = useState(() => { startInterestTracking(); return orderByInterest(catalog); });
+  const [useDefaultOrder, setUseDefaultOrder] = useState(false);
+  const adaptive = readStoredStudyMode() !== "static" && !a11yPrefs.get().adaptiveOff;
+  const reorder = personal.personalised && adaptive && !useDefaultOrder;
+  useEffect(() => {
+    if (personal.personalised) track("assist", { kind: "reorder", reason: "page_entry", applied: adaptive, scope: "shop", detail: `Products like the ${personal.topic}s you looked at come first.` });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const visibleProducts = useMemo(
-    () => (q.trim() ? applyFilters(searchCatalog(q), filters, true) : applyFilters(catalog, filters)),
-    [filters, q],
+    () => (q.trim() ? applyFilters(searchCatalog(q), filters, true) : reorder && filters.sort === "Featured" ? applyFilters(personal.items, filters, true) : applyFilters(catalog, filters)),
+    [filters, q, reorder, personal],
   );
 
   return (
@@ -234,6 +251,9 @@ function MarketplaceHome() {
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                      {visibleProducts.length} curated products
+                     {reorder && filters.sort === "Featured" && !q.trim() && (
+                       <> · <span className="text-brand">{personal.topic}s first, from what you looked at</span> · <button type="button" onClick={() => setUseDefaultOrder(true)} className="underline underline-offset-2 hover:text-ink">default order</button></>
+                     )}
                   </p>
                 </div>
                 <SortSelect value={filters} onChange={setFilters} />

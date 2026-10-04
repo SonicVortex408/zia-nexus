@@ -14,6 +14,13 @@ import { StudyModeProvider } from "@/components/seams/StudyMode";
 import { GazeProvider } from "@/components/seams/GazeProvider";
 import { DebugOverlay } from "@/components/seams/DebugOverlay";
 import { ZiaHost } from "@/components/seams/ZiaHost";
+import { RoleStamp } from "@/components/seams/RoleStamp";
+import { A11yPrefs } from "@/components/seams/A11yPrefs";
+import { StudyTaskDock } from "@/components/site/StudyTaskDock";
+import { CompareTray } from "@/components/commerce/CompareTray";
+import { ResumeCard } from "@/components/commerce/ResumeCard";
+import { GazeMicroAssists } from "@/components/commerce/GazeMicroAssists";
+import { WhyChangedPanel } from "@/components/site/WhyChangedPanel";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -96,7 +103,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" },
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootShell,
@@ -128,7 +137,14 @@ function RootComponent() {
       <StudyModeProvider>
         <GazeProvider>
           <Outlet />
+          <RoleStamp />
+          <A11yPrefs />
           <ZiaHost />
+          <StudyTaskDock />
+          <CompareTray />
+          <ResumeCard />
+          <GazeMicroAssists />
+          <WhyChangedPanel />
           <DebugOverlay />
           <Toaster />
         </GazeProvider>

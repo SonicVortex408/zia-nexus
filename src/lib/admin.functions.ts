@@ -15,13 +15,8 @@ export const getResearchSummary = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data: ok } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "researcher" });
     if (ok !== true) throw new Response("Forbidden", { status: 403 });
-    const { data, error } = await context.supabase.from("profiles").select("study_group, calibrated_at");
+    // Groups and calibration live in each lab browser (recordings); the server only knows who signed up.
+    const { count, error } = await context.supabase.from("profiles").select("id", { count: "exact", head: true });
     if (error) throw new Error("Could not load profiles");
-    const rows = data ?? [];
-    return {
-      participants: rows.length,
-      adaptive: rows.filter((r) => r.study_group === "adaptive").length,
-      baseline: rows.filter((r) => r.study_group === "baseline").length,
-      calibrated: rows.filter((r) => r.calibrated_at).length,
-    };
+    return { accounts: count ?? 0 };
   });

@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { EyeTracker } from "./EyeTracker.jsx";
 import { GazeDebugBar } from "./GazeDebugBar.jsx";
 import { GazeTrailOverlay } from "./GazeTrailOverlay.jsx";
+import { GazeBubble } from "./GazeBubble.jsx";
 import { useZiaEngine } from "../../hooks/useZiaEngine.js";
 import { useSignalQuality } from "../../hooks/useSignalQuality.js";
 import { initRuntime } from "../../lib/runtime.js";
@@ -18,6 +19,7 @@ export function ZiaRuntime({ enabled = true, mode = "adaptive", demo = false, pa
   const [ready, setReady] = useState(false);
   const [calibrated, setCalibrated] = useState(false);
   const [calibrationQuality, setCalibrationQuality] = useState("ok");
+  const [errorPx, setErrorPx] = useState(null);
 
   useEffect(() => {
     if (!enabled) return;
@@ -28,7 +30,7 @@ export function ZiaRuntime({ enabled = true, mode = "adaptive", demo = false, pa
 
   // live signal quality (face lost, low light, jitter) pauses adaptation; a forced calibration keeps it off for good
   const live = useSignalQuality({ enabled: enabled && ready && calibrated, demo });
-  const quality = calibrationQuality === "ok" ? live : calibrationQuality;
+  const quality = calibrationQuality === "ok" ? live.state : calibrationQuality;
   useZiaEngine({ enabled: enabled && ready && calibrated, mode, demo, quality });
 
   if (!enabled || !ready) return null;
@@ -36,16 +38,19 @@ export function ZiaRuntime({ enabled = true, mode = "adaptive", demo = false, pa
     <>
       <EyeTracker
           quality={quality}
+          qualityReasons={live.reasons}
           demo={demo}
           onCalibrationResult={(r) => track("calibration", r)}
           onCalibrated={(r) => {
             setCalibrationQuality(r.accepted ? "ok" : "poor"); // forced/inaccurate calibration: keep logging, disable adaptation
+            setErrorPx(r.meanErrorPx ?? null);
             setCalibrated(true);
             onCalibrated?.(r);
           }}
       />
       <GazeDebugBar />
       <GazeTrailOverlay />
+      {calibrated && <GazeBubble errorPx={errorPx || 60} quality={quality} />}
     </>
   );
 }

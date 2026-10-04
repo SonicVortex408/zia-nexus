@@ -3,6 +3,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { setTelemetryContext } from "@/lib/telemetry";
 import type { StudyMode } from "@/lib/telemetry.types";
 import { assignStudyMode as ziaAssign } from "@/zia/lib/studyMode.js";
+import { useA11yPrefs } from "@/lib/a11yPrefs";
 
 export type { StudyMode };
 const KEY = "zia:studyMode"; // same key as src/zia/lib/studyMode.js
@@ -38,7 +39,17 @@ export function useDemoFlag(): boolean {
 }
 
 export function readStoredStudyMode(): StudyMode | null {
-  try { const v = sessionStorage.getItem(KEY); return v === "adaptive" || v === "static" ? v : null; } catch { return null; }
+  try {
+    const v = sessionStorage.getItem(KEY);
+    if (v === "adaptive" || v === "static") return v;
+    // tab/browser was closed: restore the participant's arm from the study session (never default it)
+    const saved = (JSON.parse(localStorage.getItem("nexus.study.v1") ?? "{}") as { studyMode?: string; participantId?: string });
+    if (saved.participantId && (saved.studyMode === "adaptive" || saved.studyMode === "static")) {
+      sessionStorage.setItem(KEY, saved.studyMode);
+      return saved.studyMode;
+    }
+    return null;
+  } catch { return null; }
 }
 
 /**
@@ -52,12 +63,16 @@ export function assignStudyMode(participantNumber: number, opts: { urlMode?: str
 }
 
 export function StudyModeProvider({ children }: { children: ReactNode }) {
-  const [mode, setMode] = useState<StudyMode>("adaptive");
+  const [assigned, setMode] = useState<StudyMode>("adaptive");
+  // "Turn off adaptive UI" (accessibility settings): the session behaves as the static baseline from then on
+  const optOut = useA11yPrefs().adaptiveOff;
+  const mode: StudyMode = optOut ? "static" : assigned;
   useEffect(() => {
     const sync = () => setMode(readStoredStudyMode() ?? "adaptive");
     sync();
     window.addEventListener(EVENT, sync);
-    return () => window.removeEventListener(EVENT, sync);
+    window.addEventListener("nexus:study-change", sync); // generate / reset on the setup page and dashboard
+    return () => { window.removeEventListener(EVENT, sync); window.removeEventListener("nexus:study-change", sync); };
   }, []);
   useEffect(() => setTelemetryContext({ studyMode: mode }), [mode]);
   return <StudyModeContext.Provider value={mode}>{children}</StudyModeContext.Provider>;

@@ -3,14 +3,14 @@
 // Every change is logged as a `quality` event so failure modes (e.g. the 50 lux stress test) are in the corpus.
 import { useEffect, useState } from "react";
 import { gazeBus } from "../lib/gazeBus.js";
-import { createQualityMonitor, meanLuma } from "../lib/quality.js";
+import { createQualityMonitor, faceBox, headChange, meanLuma } from "../lib/quality.js";
 import { track } from "../lib/telemetry.js";
 import { GAZE_CONFIG } from "../lib/config.js";
 
 const VIDEO_ID = "webgazerVideoFeed";
 
 export function useSignalQuality({ enabled, demo = false }) {
-  const [state, setState] = useState("ok");
+  const [state, setState] = useState({ state: "ok", reasons: [] });
 
   useEffect(() => {
     if (!enabled || demo) return; // demo: the mouse is the gaze, there is no signal to judge
@@ -34,7 +34,19 @@ export function useSignalQuality({ enabled, demo = false }) {
         monitor.setLuma(null);
       }
     };
-    const lumaTimer = setInterval(sampleLuma, cfg.lumaEveryMs);
+    // head pose: baseline = the face position at the end of calibration (this hook starts right then)
+    let baseFace = null;
+    const sampleHead = () => {
+      try {
+        const box = faceBox(window.webgazer?.getTracker?.()?.getPositions?.());
+        if (!box) return monitor.setHead(null);
+        if (!baseFace) baseFace = box;
+        monitor.setHead(headChange(baseFace, box));
+      } catch {
+        monitor.setHead(null);
+      }
+    };
+    const lumaTimer = setInterval(() => { sampleLuma(); sampleHead(); }, cfg.lumaEveryMs);
 
     const evalTimer = setInterval(() => {
       const r = monitor.evaluate(performance.now());
@@ -43,14 +55,14 @@ export function useSignalQuality({ enabled, demo = false }) {
         state: r.state, prev: r.prev, reasons: r.reasons,
         metrics: { ...r.metrics, rateHz: +r.metrics.rateHz.toFixed(1), offscreen: +r.metrics.offscreen.toFixed(2), luma: r.metrics.luma == null ? null : Math.round(r.metrics.luma) },
       });
-      setState(r.state);
+      setState({ state: r.state, reasons: r.reasons });
     }, cfg.evalEveryMs);
 
     return () => {
       off();
       clearInterval(lumaTimer);
       clearInterval(evalTimer);
-      setState("ok");
+      setState({ state: "ok", reasons: [] });
     };
   }, [enabled, demo]);
 

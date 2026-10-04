@@ -1,7 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { trackUI } from "@/zia/lib/uiEvents.js";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { Heart, Star } from "lucide-react";
+import { Award, Columns3, Heart, MessageSquare, Star, Tag } from "lucide-react";
 import { toast } from "sonner";
 import { PageShell, btn, btnOutline, card } from "@/components/site/PageShell";
 import { ProductGrid } from "@/components/site/ProductTile";
@@ -9,6 +9,8 @@ import { catalog, getProduct, productImage, stockLabel } from "@/lib/catalog";
 import { SAMPLE_DATA } from "@/data/catalog";
 import { simpleMeta } from "@/lib/pages";
 import { store, useStore } from "@/lib/store";
+import { compare, insightsFor, similarProducts, useCompare } from "@/lib/insights";
+import { CompareTable } from "@/components/commerce/CompareTable";
 
 export const Route = createFileRoute("/_authenticated/product/$id")({
   loader: ({ params }) => {
@@ -32,6 +34,9 @@ function ProductPage() {
   useEffect(() => { trackUI("product_view", { productId: product.id, cardId: product.id }); }, [product.id]);
   const wished = useStore((s) => s.wishlist.includes(product.id));
   const related = catalog.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4);
+  const stats = insightsFor(product);
+  const alternatives = similarProducts(product, 2);
+  const comparing = useCompare().includes(product.id);
   return (
     <PageShell eyebrow={product.category} title={product.name} intro={product.colorway}>
       <div className="grid gap-10 lg:grid-cols-2" data-aoi-type="product-detail" data-aoi-id={product.id}>
@@ -54,6 +59,26 @@ function ProductPage() {
           </dl>
         </div>
       </div>
+      <section className="mt-14" aria-labelledby="how-it-compares">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 id="how-it-compares" className="font-display text-2xl font-semibold text-ink">How it compares</h2>
+          <button className={btnOutline} aria-pressed={comparing} onClick={() => compare.toggle(product.id, "product_page")}>
+            <Columns3 className="h-4 w-4" />{comparing ? "In your compare list" : "Add to compare"}
+          </button>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <StatTile icon={<Star className="h-4 w-4 fill-rating text-rating" />} label={`Rating rank in ${stats.categoryLabel}`} value={`#${stats.ratingRank} of ${stats.peers}`} note={`${product.rating} vs ${stats.avgRating} category average`} />
+          <StatTile icon={<Tag className="h-4 w-4" />} label="Price vs category" value={stats.pricePct <= 0 ? `${-stats.pricePct}% below` : `${stats.pricePct}% above`} note={`Category average $${stats.avgPrice}`} />
+          <StatTile icon={<MessageSquare className="h-4 w-4" />} label="Reviews" value={String(product.reviewCount)} note={stats.mostReviewed ? `Most reviewed in ${stats.categoryLabel}` : "Sample reviews (study data)"} />
+          <StatTile icon={<Award className="h-4 w-4" />} label="Value score" value={`${stats.value}/100`} note={stats.bestValueInCategory ? "Best value in its category" : "Rating per dollar vs category"} bar={stats.value} />
+        </div>
+        {alternatives.length > 0 && (
+          <div className={`${card} mt-6`}>
+            <p className="mb-3 text-sm text-ink-muted">Compared with the closest alternatives in {stats.categoryLabel}:</p>
+            <CompareTable products={[product, ...alternatives]} highlightId={product.id} />
+          </div>
+        )}
+      </section>
       <section className="mt-14">
         <h2 className="flex items-center gap-3 font-display text-2xl font-semibold text-ink">Reviews <SampleLabel /></h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -62,6 +87,17 @@ function ProductPage() {
       </section>
       {related.length > 0 && (<section className="mt-14"><h2 className="mb-4 font-display text-2xl font-semibold text-ink">Related items</h2><ProductGrid items={related} /></section>)}
     </PageShell>
+  );
+}
+
+function StatTile({ icon, label, value, note, bar }: { icon: ReactNode; label: string; value: string; note: string; bar?: number }) {
+  return (
+    <div className={card}>
+      <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{icon}{label}</p>
+      <p className="mt-2 font-display text-2xl font-bold text-ink">{value}</p>
+      {bar != null && <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-ink" style={{ width: `${bar}%` }} /></span>}
+      <p className="mt-1 text-xs text-ink-muted">{note}</p>
+    </div>
   );
 }
 

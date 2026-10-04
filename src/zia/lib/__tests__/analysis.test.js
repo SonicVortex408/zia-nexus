@@ -65,8 +65,20 @@ describe("analyzeStudy", () => {
     const p4 = r.participants.find((p) => p.participantId === "P-004");
     expect(p4).toMatchObject({ arm: "static", sus: 60, errors: 4, successRate: 0 });
     expect(p4.tasks.t1.durationSec).toBe(46);
-    expect(r.arms).toEqual({ adaptive: 2, static: 2, unknown: 0 });
+    expect(r.arms).toEqual({ adaptive: 2, static: 2, optedOut: 0, unknown: 0 });
     expect(r.participants.find((p) => p.participantId === "P-001").reveals).toBe(1);
+  });
+  it("leaves researcher test runs out unless asked, and sets aside participants who turned adaptive UI off", () => {
+    const extra = [
+      ev("R-001", "adaptive", 5000, "session", { action: "start", role: "researcher" }),
+      ev("P-009", "adaptive", 5000, "session", { action: "start" }),
+      ev("P-009", "static", 6000, "session", { action: "adaptive_opt_out", on: true, assignedMode: "adaptive" }),
+    ];
+    const r = analyzeStudy([...events, ...extra], { tasks });
+    expect(r.participants.map((p) => p.participantId)).not.toContain("R-001");
+    expect(r.participants.find((p) => p.participantId === "P-009").arm).toBe("opted_out");
+    expect(r.arms).toMatchObject({ adaptive: 2, static: 2, optedOut: 1 });
+    expect(analyzeStudy([...events, ...extra], { tasks, includeResearcher: true }).participants.map((p) => p.participantId)).toContain("R-001");
   });
 
   it("compares arms per task and overall", () => {
@@ -95,5 +107,25 @@ describe("analyzeStudy", () => {
     expect(p).toHaveLength(5);
     expect(comparisonsToCSV(r).split("\n")[0]).toContain("welch_p");
     expect(gateRowsToCSV([{ t: 1, cardId: "a", label: "accepted" }])).toBe("t,cardId,intent,stage,fixationMs,cumulativeMs,strategy,strategyConfidence,deltaMin,pWantsDetails,label\n1,a,,,,,,,,,accepted");
+  });
+});
+
+import { attentionSummary } from "../analysis.js";
+describe("attentionSummary (debrief)", () => {
+  it("ranks products by gaze dwell and counts adaptations shown", () => {
+    const evs = [
+      { type: "aoi_visit", aoiType: "product-card", aoiId: "a", dwellMs: 3000 },
+      { type: "aoi_visit", aoiType: "product-card", aoiId: "b", dwellMs: 1000 },
+      { type: "aoi_visit", aoiType: "product-card", aoiId: "a", dwellMs: 1000 },
+      { type: "aoi_visit", aoiType: "filter", aoiId: "price", dwellMs: 5000 },
+      { type: "ui", action: "expand", aoiId: "a" },
+      { type: "assist", kind: "compare", applied: true },
+      { type: "assist", kind: "compare", applied: false },
+    ];
+    const s = attentionSummary(evs);
+    expect(s.totalMs).toBe(5000);
+    expect(s.products.map((p) => p.id)).toEqual(["a", "b"]);
+    expect(s.products[0].share).toBeCloseTo(0.8, 6);
+    expect(s.adaptations).toBe(2);
   });
 });

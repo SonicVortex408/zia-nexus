@@ -108,8 +108,16 @@ describe("engine — end to end (replayed, no DOM/webcam)", () => {
     const { events } = replay({ mode: "adaptive", layout, samples: scanThenDwell(12000) });
     const late = of(events, "gate").filter((g) => g.t > 8000);
     expect(late.every((g) => g.inputs.strategy !== "unknown")).toBe(true);
+  });
+
+  it("stare path: one long continuous look reveals even with no known strategy; a short look never does", () => {
     const cold = replay({ mode: "adaptive", layout, samples: samples([[on("c3"), 0, 9000]]) }).events;
-    expect(of(cold, "gate").filter((g) => g.action === "reveal").length).toBe(0); // a lone stare never reveals: strategy unknown
+    const reveals = of(cold, "gate").filter((g) => g.action === "reveal");
+    expect(reveals.length).toBe(1);
+    expect(reveals[0].inputs.strategy).toBe("unknown");
+    expect(reveals[0].inputs.fixationMs).toBeGreaterThanOrEqual(1500);
+    const glance = replay({ mode: "adaptive", layout, samples: samples([[on("c3"), 0, 1200], [null, 1200, 4000]]) }).events;
+    expect(of(glance, "gate").filter((g) => g.action === "reveal").length).toBe(0);
   });
 
   it("emits the full event vocabulary and the export contains no demo data by default", () => {

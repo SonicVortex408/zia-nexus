@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageShell, card } from "@/components/site/PageShell";
 import { simpleMeta } from "@/lib/pages";
 import { useStore } from "@/lib/store";
+import { nextStudyStep } from "@/lib/study";
 
 export const Route = createFileRoute("/_authenticated/account/")({
   head: () => simpleMeta("Your account", "Manage orders, addresses, payment methods, and your wishlist."),
@@ -17,7 +18,9 @@ function Account() {
     { to: "/wishlist", label: "Wishlist", meta: `${wish} saved` },
     { to: "/account/addresses", label: "Addresses", meta: "Saved addresses" },
     { to: "/account/payments", label: "Payment methods", meta: "Demo cards" },
-    { to: "/settings", label: "Accessibility", meta: "Text size & adaptive UI" },
+    { to: nextStudyStep(), label: "Study", meta: "Consent, calibration and tasks" },
+    { to: "/debrief", label: "My study data", meta: "Where your attention went · download or delete" },
+    { to: "/settings", label: "Accessibility", meta: "Text size, larger targets & adaptive UI" },
     { to: "/reset-password", label: "Security", meta: "Reset password" },
   ] as const;
   return (

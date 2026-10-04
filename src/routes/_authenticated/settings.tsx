@@ -1,35 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import { PageShell, card } from "@/components/site/PageShell";
 import { simpleMeta } from "@/lib/pages";
+import { a11yPrefs, useA11yPrefs, type Prefs } from "@/lib/a11yPrefs";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => simpleMeta("Accessibility settings", "Text size, larger targets, and adaptive UI controls."),
   component: Settings,
 });
 
-const KEY = "nexus.a11y.v1";
-type Prefs = { largeText: boolean; largeTargets: boolean; adaptiveOff: boolean };
-
 function Settings() {
-  const [prefs, setPrefs] = useState<Prefs>({ largeText: false, largeTargets: false, adaptiveOff: false });
-  useEffect(() => { try { setPrefs((p) => ({ ...p, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") })); } catch { /* ignore */ } }, []);
-  useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(prefs));
-    document.documentElement.style.fontSize = prefs.largeText ? "112.5%" : "";
-  }, [prefs]);
+  const prefs = useA11yPrefs();
   const rows: [keyof Prefs, string, string][] = [
     ["largeText", "Larger text", "Increase text size across NEXUS."],
-    ["largeTargets", "Larger hit targets", "Make buttons and links easier to tap."],
-    ["adaptiveOff", "Turn off adaptive UI", "Product cards will never change based on gaze."],
+    ["largeTargets", "Larger hit targets", "Make buttons and links easier to tap or click."],
+    ["adaptiveOff", "Turn off adaptive UI", "Nothing on the page changes based on your gaze (no opened cards, comparisons, hints or reordering). Gaze can still be recorded if you are in the study. If you are a participant, tell the researcher: your session will be set aside from the comparison."],
   ];
   return (
-    <PageShell eyebrow="Account" title="Accessibility">
+    <PageShell eyebrow="Account" title="Accessibility" intro="These settings work the same for participants and researchers, on every page.">
       <div className="max-w-xl space-y-3">
         {rows.map(([k, label, desc]) => (
           <label key={k} className={`${card} flex cursor-pointer items-center justify-between gap-4`}>
             <span><span className="block font-semibold text-ink">{label}</span><span className="text-sm text-muted-foreground">{desc}</span></span>
-            <input type="checkbox" role="switch" className="h-5 w-5" checked={prefs[k]} onChange={(e) => setPrefs({ ...prefs, [k]: e.target.checked })} />
+            <input type="checkbox" role="switch" className="h-5 w-5 shrink-0" checked={prefs[k]} onChange={(e) => a11yPrefs.set({ [k]: e.target.checked })} />
           </label>
         ))}
       </div>

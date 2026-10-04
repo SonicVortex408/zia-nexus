@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Eye, Star } from "lucide-react";
+import { Award, Check, Columns3, Eye, Star } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,8 @@ import { useCardMorph } from "@/zia/hooks/useCardMorph.js";
 import { trackUI } from "@/zia/lib/uiEvents.js";
 import { badgeClasses, badgeTone, primaryBadge, productImage, stockLabel, type Product } from "@/lib/catalog";
 import { store } from "@/lib/store";
+import { compare, insightsFor, useCompare } from "@/lib/insights";
+import { useAssist } from "@/zia/hooks/useAssist.js";
 
 /** The single product card used on shop, category, search, related items and wishlist. */
 export function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
@@ -25,6 +27,11 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
   useCardMorph(ref, product.id, expanded);
   const closeDetails = () => { setManualOpen(false); trackUI("details_dismiss", { cardId: product.id }); };
   const detailsId = `product-details-${product.id}`;
+  const stats = insightsFor(product);
+  const comparing = useCompare().includes(product.id);
+  // engine suggestion: this card is one of the cards the gaze is bouncing between (ring only — no layout change)
+  const assist = useAssist() as { kind: string; ids: string[] } | null;
+  const gazeCompared = assist?.kind === "compare" && assist.ids.includes(product.id);
   const badge = primaryBadge(product);
 
   useEffect(() => {
@@ -51,11 +58,17 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
       data-aoi-id={product.id}
       data-aoi-group={product.category}
       data-adaptive-state={adaptive}
+      data-gaze-compared={gazeCompared ? "1" : undefined}
       className="group relative flex flex-col rounded-2xl bg-surface-elevated p-3 ring-1 ring-border card-lift fade-up focus-within:ring-2 focus-within:ring-brand"
       style={{ animationDelay: `${Math.min(index, 12) * 60}ms` }}
     >
       <div data-morph="media" className="relative mb-4 aspect-square overflow-hidden rounded-xl bg-muted">
         <img data-morph="image" src={productImage(product)} alt={product.name} className="h-full w-full object-cover " loading="lazy" width={600} height={600} />
+        {gazeCompared && (
+          <span data-gaze-ignore className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full bg-ink px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-primary-foreground fade-up">
+            <Columns3 aria-hidden className="h-3 w-3" />Comparing
+          </span>
+        )}
         {badge && <span className={`absolute left-3 top-3 rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wider ${badgeClasses[badgeTone(product)]}`}>{badge}</span>}
         {/* Adaptive details: overlaid inside the fixed image box so expanding never shifts layout. */}
         <div
@@ -76,9 +89,24 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
               Shown because you looked here
             </p>
           )}
-          <p data-morph="row">{product.shortDescription}</p>
+          <p data-morph="row" className="line-clamp-2">{product.shortDescription}</p>
+          {/* Decision stats: computed from the catalog only (src/lib/insights.ts) */}
+          <div data-morph="row" className="mt-2 flex flex-wrap gap-1">
+            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-ink"><Star aria-hidden className="h-3 w-3 fill-rating text-rating" />#{stats.ratingRank} of {stats.peers} in {stats.categoryLabel}</span>
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${stats.pricePct <= 0 ? "bg-success/10 text-success" : "bg-muted text-ink"}`}>{stats.pricePct <= 0 ? `${-stats.pricePct}% below` : `${stats.pricePct}% above`} avg price</span>
+            {stats.bestValueInCategory && <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground"><Award aria-hidden className="h-3 w-3" />Best value</span>}
+            {stats.mostReviewed && <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-ink">Most reviewed</span>}
+          </div>
           <dl data-morph="row" className="mt-2 grid grid-cols-2 gap-1">{Object.entries(product.specs).slice(0, 2).map(([k, v]) => <div key={k}><dt className="font-semibold text-ink">{k}</dt><dd>{v}</dd></div>)}</dl>
-          {expanded && <button data-morph="row" data-assist-target onClick={closeDetails} className="mt-2 text-[11px] font-semibold text-ink underline">Close</button>}
+          <p data-morph="row" className="mt-1.5 text-[10px] text-muted-foreground">{product.reviewCount} reviews · 30-day returns</p>
+          {expanded && (
+            <div data-morph="row" className="mt-2 flex items-center justify-between gap-2">
+              <button type="button" aria-pressed={comparing} onClick={() => compare.toggle(product.id, gazeOpened ? "gaze_panel" : "panel")} className={`inline-flex min-h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold ring-1 ${comparing ? "bg-ink text-primary-foreground ring-ink" : "text-ink ring-border hover:bg-muted"}`}>
+                {comparing ? <Check aria-hidden className="h-3 w-3" /> : <Columns3 aria-hidden className="h-3 w-3" />}{comparing ? "In compare" : "Compare"}
+              </button>
+              <button data-assist-target onClick={closeDetails} className="text-[11px] font-semibold text-ink underline">Close</button>
+            </div>
+          )}
         </div>
         <Button
           onClick={() => { store.add(product.id); toast.success(`${product.name} added to cart`); }}

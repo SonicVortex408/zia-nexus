@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { PageShell, input } from "@/components/site/PageShell";
 import { ProductCard } from "@/components/commerce/ProductCard";
@@ -10,6 +10,8 @@ import { categoryNav } from "@/lib/catalog";
 import { applyFilters, defaultFilters, type CatalogFilterState } from "@/lib/catalogFilters";
 import { simpleMeta } from "@/lib/pages";
 import { popularSearches, searchCatalog } from "@/lib/search";
+import { setSearchContext } from "@/lib/searchContext";
+import { registerFilterTarget } from "@/lib/filterSuggest";
 
 export const Route = createFileRoute("/_authenticated/search")({
   validateSearch: zodValidator(z.object({ q: fallback(z.string(), "").default("") })),
@@ -19,9 +21,13 @@ export const Route = createFileRoute("/_authenticated/search")({
 
 function SearchPage() {
   const { q } = Route.useSearch();
+  useEffect(() => { setSearchContext(q); }, [q]); // the query is the criteria comparisons are judged against
   const navigate = Route.useNavigate();
   const [filters, setFilters] = useState<CatalogFilterState>(defaultFilters);
   const items = useMemo(() => applyFilters(searchCatalog(q), filters, true), [q, filters]);
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
+  useEffect(() => { registerFilterTarget({ get: () => filtersRef.current, set: setFilters }); return () => registerFilterTarget(null); }, []);
   return (
     <PageShell eyebrow="Search" title={q ? `Results for “${q}”` : "All products"}>
       <p className="-mt-6 mb-6 text-ink-muted" aria-live="polite">{items.length} {items.length === 1 ? "result" : "results"}</p>
