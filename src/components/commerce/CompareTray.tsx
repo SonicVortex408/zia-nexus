@@ -72,7 +72,7 @@ export function CompareTray() {
         </div>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent data-gaze-ignore className="max-w-3xl">
+        <DialogContent data-gaze-ignore className={list.length > 3 ? "max-w-5xl" : "max-w-3xl"}>
           <DialogHeader>
             <DialogTitle>Compare side by side</DialogTitle>
             <DialogDescription>Price, ratings and specs from the catalog, with the best figure in each row marked.</DialogDescription>

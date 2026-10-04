@@ -30,7 +30,8 @@ quality monitor (lib/quality): sample rate · jitter · off-screen · frame lumi
 | lib/layout.js | reading-order layout (needed by the search models) |
 | lib/scanpath.js, strategy.js, intent.js, stage.js | interpretation |
 | lib/costModel.js, gate.js | simulate-before-morph + explicit gating |
-| lib/comparison.js | A↔B↔A comparison detector → compare assist (fires before 'struggle') |
+| lib/comparison.js | comparison detector for 2–4 cards (A↔B↔A, or the same sequence A→B→C→A→B→C; one-off glances cost their switches) → compare assist, grows A,B → A,B,C while shown |
+| lib/cardSnap.js | card-level targeting: expanded AOIs (gutter / just off-screen → nearest card) + sticky hysteresis; `data-gaze-focus` outline |
 | lib/engine.js | orchestrator (no DOM) |
 | lib/adaptiveStore.js, hooks/useAdaptiveState.js | state seam for cards |
 | hooks/useZiaEngine.js | browser adapter (layout, pointer, gaze) |

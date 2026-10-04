@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { gazeBus } from "../lib/gazeBus.js";
 import { resolveAOI } from "../lib/aoi.js";
+import { createCardSnapper } from "../lib/cardSnap.js";
 import { createEngine } from "../lib/engine.js";
 import { adaptiveStore } from "../lib/adaptiveStore.js";
 import { assistStore } from "../lib/assistStore.js";
@@ -35,14 +36,33 @@ export function useZiaEngine({ enabled, mode = "adaptive", demo = false, quality
     const mo = new MutationObserver(scheduleRefresh);
     mo.observe(document.body, { childList: true, subtree: true });
 
-    // gaze → AOI (throttled) → engine
+    // gaze → AOI (throttled) → card snapping → engine
     let last = 0;
+    const snap = createCardSnapper(GAZE_CONFIG.cardSnap);
+    let focusEl = null;
+    const liveCards = () => {
+      const out = [];
+      document.querySelectorAll('[data-aoi-type="product-card"]').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < window.innerHeight && r.width) out.push({ id: el.getAttribute("data-aoi-id"), left: r.left, top: r.top, right: r.right, bottom: r.bottom, el });
+      });
+      return out;
+    };
     const offGaze = gazeBus.subscribe((s) => {
       if (s.t - last < GAZE_CONFIG.sampleThrottleMs) return;
       last = s.t;
       // AOI from the fixation-stabilised point: noise across a card edge no longer flips the target
-      const h = resolveAOI(s.fx ?? s.x, s.fy ?? s.y);
-      engine.onSample({ t: s.t, x: s.x, y: s.y, rawX: s.rawX, rawY: s.rawY, hit: h ? { aoiType: h.aoiType, aoiId: h.aoiId } : null });
+      const x = s.fx ?? s.x, y = s.fy ?? s.y;
+      const h = resolveAOI(x, y);
+      const rawCard = h?.aoiType === "product-card" ? h.aoiId : null;
+      const other = !!h && !rawCard;
+      const cards = other ? [] : liveCards();
+      const cardId = snap.step({ x, y, t: s.t }, rawCard, other, cards);
+      const hit = other ? { aoiType: h.aoiType, aoiId: h.aoiId } : cardId ? { aoiType: "product-card", aoiId: cardId } : null;
+      // which card the tracker thinks you're on (feedback, both arms)
+      const el = cardId ? cards.find((c) => c.id === cardId)?.el ?? null : null;
+      if (el !== focusEl) { focusEl?.removeAttribute("data-gaze-focus"); el?.setAttribute("data-gaze-focus", "1"); focusEl = el; }
+      engine.onSample({ t: s.t, x: s.x, y: s.y, rawX: s.rawX, rawY: s.rawY, hit });
     });
     const beat = setInterval(() => engine.tick(performance.now()), GAZE_CONFIG.dwell.heartbeatMs);
     const offUI = uiBus.subscribe((e) => engine.onUIEvent(e));
@@ -61,6 +81,7 @@ export function useZiaEngine({ enabled, mode = "adaptive", demo = false, quality
 
     return () => {
       offGaze();
+      focusEl?.removeAttribute("data-gaze-focus");
       offUI();
       clearInterval(beat);
       clearTimeout(refreshTimer);

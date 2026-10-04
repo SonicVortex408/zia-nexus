@@ -285,6 +285,8 @@
 
 /* Gaze comparison: the cards the shopper keeps alternating between get a soft ring (box-shadow — no layout change). */
 [data-aoi-type="product-card"] { transition: box-shadow 300ms ease; }
+/* the card the gaze is resolved to (card snapping): quiet feedback so shoppers can trust the target */
+[data-aoi-type="product-card"][data-gaze-focus="1"]:not([data-gaze-compared="1"]) { box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--ink) 28%, transparent); transition: box-shadow 160ms ease; }
 [data-aoi-type="product-card"][data-gaze-compared="1"] { box-shadow: 0 0 0 2px var(--brand), 0 8px 24px -8px color-mix(in oklab, var(--brand) 40%, transparent); }
 
 /* Follow-the-dot calibration: the ring shrinks onto the dot to pull the eye to its centre. */

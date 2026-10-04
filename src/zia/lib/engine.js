@@ -30,6 +30,7 @@ export function createEngine({ emit, adaptive, assist = null, mode = "adaptive",
   const lastGateKey = new Map();
   let held = null; // last non-unknown strategy estimate
   let lastAssistT = -Infinity;
+  let lastAssistIds = [];
   const pointerHist = [];
   let pointer = { x: null, y: null, moving: false, nearCTA: false };
 
@@ -59,8 +60,13 @@ export function createEngine({ emit, adaptive, assist = null, mode = "adaptive",
 
   /** One compare suggestion per cooldown, whichever detector (A↔B pattern or struggle) gets there first. */
   function suggestCompare(ids, reason, t, evidence) {
-    if (ids.length < 2 || t - lastAssistT < C.assist.cooldownMs) return;
+    if (ids.length < 2) return;
+    // within the cooldown, only a growing comparison (A,B → A,B,C) may update the suggestion that is still showing
+    const grows = reason === "comparison" && ids.length > lastAssistIds.length && lastAssistIds.every((id) => ids.includes(id))
+      && (mode !== "adaptive" || !assist || assist.get()?.kind === "compare"); // no store (replay): assume still shown
+    if (t - lastAssistT < C.assist.cooldownMs && !grows) return;
     lastAssistT = t;
+    lastAssistIds = ids;
     const applied = mode === "adaptive" && quality === "ok";
     if (applied) assist?.set({ kind: "compare", ids, reason, t });
     emit("assist", { kind: "compare", ids, reason, applied, evidence }, t);
@@ -142,7 +148,7 @@ export function createEngine({ emit, adaptive, assist = null, mode = "adaptive",
       emit("aoi_visit", v, v.end);
       if (v.aoiType === C.cardType) {
         const cmp = comparison.push(v);
-        if (cmp) suggestCompare(cmp.ids, "comparison", t, { switches: cmp.switches });
+        if (cmp) suggestCompare(cmp.ids, "comparison", t, { switches: cmp.switches, pattern: cmp.pattern });
       }
     }
     for (const e of dwell.step(h, t))

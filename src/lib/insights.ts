@@ -72,9 +72,9 @@ export function winners(products: Product[]) {
     : { price: "", rating: "", reviews: "", value: "" };
 }
 
-// ── compare list (session-scoped, max 3) ───────────────────────────────────────
+// ── compare list (session-scoped, max 4) ───────────────────────────────────────
 const KEY = "nexus.compare.v1";
-const MAX = 3;
+const MAX = 4;
 let ids: string[] = [];
 let loaded = false;
 const listeners = new Set<() => void>();

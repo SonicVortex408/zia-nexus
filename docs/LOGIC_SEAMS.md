@@ -47,6 +47,10 @@ Removed (superseded by src/zia): `src/core/*`, `src/hooks/useGazeTracker.ts`, `s
   colorway (drag/zoom/turn), full specs + catalog context (GSAP stagger), 6-month price line (recharts, GSAP draw). Price
   history is SIMULATED, seeded per product (`priceHistory.ts`), labelled as sample data. Closed items are not reopened by
   gaze for 30 s. `assist` kind `inspect`; ui `inspect_open` / `inspect_close` (reason gaze | manual | user_dismiss | escape).
+- Card targeting (`lib/cardSnap.js`, wired in `useZiaEngine`): gaze in a gutter or ≤ 48 px off a card edge counts as
+  that card; the current card is sticky within 36 px; switching needs ≥ 24 px depth into the next card or 150 ms on it.
+  The resolved card gets a quiet outline (`data-gaze-focus`). Comparison: 2–4 cards, each looked at twice
+  (switches ≥ 2k − 1); evidence.pattern = back_and_forth | sequence | revisits. Compare list holds up to 4.
 - `WhyChangedPanel` + `adaptationLog`: every applied adaptation in plain words (repeats within 10 min collapse).
 - `decisions.ts`: comparison memory → cart "Chosen over X: $50 cheaper · …". Debrief: `attentionSummary` (src/zia/lib/analysis.js).
 - Gaze-driven UI (popover, suggestions, resume, micro-assists, reorder) is adaptive-arm only; the static arm logs `assist` with applied=false.

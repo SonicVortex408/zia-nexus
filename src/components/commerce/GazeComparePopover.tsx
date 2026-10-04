@@ -6,7 +6,7 @@ import { fitsSearch, useSearchContext } from "@/lib/searchContext";
 import { suggestFromInterest } from "@/lib/interest";
 import { rememberComparison } from "@/lib/decisions";
 
-const W = 380; // popover width
+const widthFor = (n: number) => (n > 3 ? 480 : 380); // popover width: room for a 4th column
 const GAP = 12;
 
 type Pos = { left: number; top: number; placement: "below" | "above" | "dock" };
@@ -31,6 +31,7 @@ export function GazeComparePopover({ items, reason, onOpenFull, onDismiss }: { i
   const [h, setH] = useState(220);
   const ctx = useSearchContext();
   const ids = items.map((p) => p.id);
+  const W = widthFor(items.length);
   const w = winners(items);
   const alt = suggestFromInterest({ exclude: ids, n: 1, ctx })[0];
 
@@ -53,7 +54,7 @@ export function GazeComparePopover({ items, reason, onOpenFull, onDismiss }: { i
     const loop = () => { place(); raf = requestAnimationFrame(loop); };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [ids.join(","), h]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ids.join(","), h, W]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useLayoutEffect(() => { if (ref.current) setH(ref.current.offsetHeight); });
 
@@ -71,7 +72,7 @@ export function GazeComparePopover({ items, reason, onOpenFull, onDismiss }: { i
       <div className="flex items-start justify-between gap-2">
         <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-brand">
           <Eye aria-hidden className="h-3.5 w-3.5" />
-          {reason === "comparison" ? "You're comparing these" : "You keep coming back to these"}
+          {reason === "comparison" ? (items.length > 2 ? `You're comparing these ${items.length}` : "You're comparing these") : "You keep coming back to these"}
         </p>
         <button type="button" aria-label="Dismiss" onClick={onDismiss} className="-mr-1 -mt-1 grid h-7 w-7 place-items-center rounded-full text-ink-muted hover:bg-muted"><X className="h-3.5 w-3.5" /></button>
       </div>

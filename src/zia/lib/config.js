@@ -54,6 +54,8 @@ export const GAZE_CONFIG = {
     // PILOT: head pose vs calibration — face centre moved > 30 % of face size, or 15 % closer/further
     head: { maxShift: 0.3, minScale: 0.85, maxScale: 1.15 },
   },
+  // card-level targeting (lib/cardSnap): gutter margin, sticky edge, clear-entry depth, dwell to switch. PILOT
+  cardSnap: { marginPx: 48, stickyPx: 36, enterPx: 24, switchMs: 150 },
   ignoreSelector:
     "[data-gaze-ignore], #webgazerVideoContainer, #webgazerFaceOverlay, #webgazerFaceFeedbackBox, #webgazerGazeDot",
 };
@@ -105,12 +107,12 @@ export const LOGIC_CONFIG = {
   },
 
   // Decision-support assists (adaptive arm shows them; static arm logs them as counterfactuals)
-  // A ↔ B ↔ A comparison pattern (lib/comparison) — fires well before 'struggle'
-  comparison: { windowMs: 8000, minVisitMs: 250, minSwitches: 3, maxCards: 3 },
+  // A ↔ B ↔ A / A → B → C → A → B → C comparison pattern (lib/comparison) — fires well before 'struggle'
+  comparison: { windowMs: 14000, minVisitMs: 250, minSwitches: 3, maxCards: 4 },
   assist: {
     cooldownMs: 45000, // at most one compare suggestion per 45 s
     minCardDwellMs: 400, // a card must have been looked at this long to be part of the suggestion
-    maxCards: 3,
+    maxCards: 4,
   },
   hesitation: {
     watchTypes: ["cart-summary", "checkout-cta"],
