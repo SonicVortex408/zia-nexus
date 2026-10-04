@@ -7,6 +7,7 @@ import { simpleMeta } from "@/lib/pages";
 import { store } from "@/lib/store";
 import { productImage, stockLabel } from "@/lib/catalog";
 import { useHesitationAssist } from "@/zia/hooks/useAssist.js";
+import { choiceReason } from "@/lib/decisions";
 import { useCartTotals } from "@/lib/useCartTotals";
 
 export const Route = createFileRoute("/_authenticated/cart")({
@@ -31,6 +32,7 @@ function CartPage() {
               <div className="flex-1">
                 <Link to="/product/$id" params={{ id: product.id }} className="font-semibold text-ink hover:underline">{product.name}</Link>
                 <p className="text-sm text-muted-foreground">${product.price}</p>
+                <ChoiceNote id={product.id} cartIds={lines.map((l) => l.product.id)} />
               </div>
               <div className="flex items-center gap-1">
                 <button aria-label={`Decrease ${product.name}`} className="grid h-10 w-10 place-items-center rounded-full ring-1 ring-border" onClick={() => store.setQty(product.id, qty - 1)}><Minus className="h-4 w-4" /></button>
@@ -94,4 +96,11 @@ function Reassurance({ lines, shipping, subtotal, onClose }: { lines: Line[]; sh
       </ul>
     </div>
   );
+}
+
+/** Comparison memory: why this item won when the shopper compared it (their own decision path). */
+function ChoiceNote({ id, cartIds }: { id: string; cartIds: string[] }) {
+  const r = choiceReason(id, cartIds);
+  if (!r || !r.points.length) return null;
+  return <p className="mt-1 text-xs text-success">✓ Chosen over {r.over.name}: {r.points.join(" · ")}</p>;
 }

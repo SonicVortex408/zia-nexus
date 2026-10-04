@@ -63,7 +63,7 @@ export function ResumeCard() {
   if (!items || !SHOPPING_ROUTES.some((r) => r.test(pathname))) return null;
   const close = (reason: string) => { trackUI("assist_dismiss", { aoiId: "resume", reason }); setItems(null); };
   return (
-    <aside role="status" data-gaze-ignore aria-label="Pick up where you left off" className="fixed bottom-24 left-4 z-40 w-[min(20rem,calc(100vw-2rem))] rounded-2xl bg-surface-elevated/97 p-4 text-ink shadow-xl ring-1 ring-border backdrop-blur fade-up">
+    <aside role="status" data-gaze-ignore aria-label="Pick up where you left off" className="fixed bottom-[7.5rem] left-4 z-40 w-[min(20rem,calc(100vw-2rem))] rounded-2xl bg-surface-elevated/97 p-4 text-ink shadow-xl ring-1 ring-border backdrop-blur fade-up">
       <div className="flex items-start justify-between gap-2">
         <p className="flex items-center gap-1.5 text-sm font-semibold"><History aria-hidden className="h-4 w-4 text-brand" />Welcome back</p>
         <button type="button" aria-label="Dismiss" onClick={() => close("dismiss")} className="-mr-1 -mt-1 grid h-7 w-7 place-items-center rounded-full text-ink-muted hover:bg-muted"><X className="h-3.5 w-3.5" /></button>

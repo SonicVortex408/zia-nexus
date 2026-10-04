@@ -92,3 +92,17 @@ export function topLooked(n = 3): Product[] {
     .slice(0, n)
     .map((x) => x.p);
 }
+
+/** Snapshot ordering for a page: products similar to what was looked at first (stable; untouched if no interest). */
+export function orderByInterest(items: Product[]): { items: Product[]; personalised: boolean; topic?: string } {
+  const now = Date.now();
+  const seen = Object.entries(scores).map(([id, e]) => ({ p: getProduct(id), w: decayed(e, now) })).filter((x): x is { p: Product; w: number } => !!x.p && x.w > 300);
+  if (seen.length < 2) return { items, personalised: false };
+  const sub: Record<string, number> = {}, cat: Record<string, number> = {};
+  for (const { p, w } of seen) { sub[p.subcategory] = (sub[p.subcategory] ?? 0) + w; cat[p.category] = (cat[p.category] ?? 0) + w; }
+  const total = seen.reduce((s, x) => s + x.w, 0);
+  const aff = (p: Product) => ((sub[p.subcategory] ?? 0) + 0.3 * (cat[p.category] ?? 0)) / total;
+  const ranked = items.map((p, i) => ({ p, i, a: aff(p) })).sort((x, y) => (y.a > 0.05 || x.a > 0.05 ? y.a - x.a : 0) || x.i - y.i).map((x) => x.p);
+  const topic = Object.entries(sub).sort((a, b) => b[1] - a[1])[0]?.[0];
+  return { items: ranked, personalised: ranked.some((p, i) => p !== items[i]), topic };
+}

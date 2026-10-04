@@ -6,6 +6,7 @@ import { CompareTable } from "@/components/commerce/CompareTable";
 import { GazeComparePopover } from "@/components/commerce/GazeComparePopover";
 import { getProduct, productImage, type Product } from "@/lib/catalog";
 import { compare, useCompare } from "@/lib/insights";
+import { rememberComparison } from "@/lib/decisions";
 import { useAssist } from "@/zia/hooks/useAssist.js";
 import { assistStore } from "@/zia/lib/assistStore.js";
 import { trackUI } from "@/zia/lib/uiEvents.js";
@@ -58,7 +59,7 @@ export function CompareTray() {
                 <button type="button" aria-label={`Remove ${p.name} from compare`} onClick={() => compare.toggle(p.id)} className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-surface text-ink ring-1 ring-border"><X className="h-2.5 w-2.5" /></button>
               </span>
             ))}
-            <button type="button" disabled={list.length < 2} onClick={() => { trackUI("compare_open", { aoiId: "compare", reason: "tray", productIds: ids }); setOpen(true); }} className="ml-1 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-surface px-4 text-xs font-semibold text-ink disabled:opacity-60">
+            <button type="button" disabled={list.length < 2} onClick={() => { trackUI("compare_open", { aoiId: "compare", reason: "tray", productIds: ids }); rememberComparison(ids, "tray"); setOpen(true); }} className="ml-1 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-surface px-4 text-xs font-semibold text-ink disabled:opacity-60">
               <Columns3 aria-hidden className="h-3.5 w-3.5" />{list.length < 2 ? "Add one more to compare" : `Compare ${list.length}`}
             </button>
             <button type="button" aria-label="Clear compare list" onClick={() => compare.clear()} className="grid h-8 w-8 place-items-center rounded-full text-primary-foreground/70 hover:text-primary-foreground"><X className="h-4 w-4" /></button>

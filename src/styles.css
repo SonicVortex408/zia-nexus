@@ -290,3 +290,6 @@
 /* Follow-the-dot calibration: the ring shrinks onto the dot to pull the eye to its centre. */
 @keyframes zia-cal-shrink { from { transform: scale(2.6); opacity: 0.2; } to { transform: scale(1); opacity: 1; } }
 .zia-cal-ring { animation-name: zia-cal-shrink; animation-timing-function: ease-out; animation-fill-mode: both; }
+
+/* Reading assist: sustained reading inside an open details panel enlarges its text (overlay — no layout shift). */
+[data-aoi-type="product-details"][data-reading="1"] { font-size: 0.875rem; line-height: 1.45; max-height: calc(100% - 3.5rem); overflow-y: auto; transition: font-size 300ms ease; }

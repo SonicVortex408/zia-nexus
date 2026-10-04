@@ -86,7 +86,7 @@ export interface GateEvent extends TelemetryEnvelope {
 }
 export interface MorphEvent extends TelemetryEnvelope { type: "morph"; t: number; cardId: string; phase: "start" | "complete" | "reverse" }
 export interface AssistEvent extends TelemetryEnvelope {
-  type: "assist"; t: number; kind: "compare" | "reassure" | "resume"; reason: string; applied?: boolean; ids?: string[]; scope?: string;
+  type: "assist"; t: number; kind: "compare" | "reassure" | "resume" | "price_hint" | "reading" | "filter" | "reorder"; reason: string; applied?: boolean; ids?: string[]; scope?: string;
 }
 export type TrackingQuality = "ok" | "poor" | "lost";
 export interface QualityEvent extends TelemetryEnvelope {
@@ -123,7 +123,7 @@ export const telemetryEventSchema = z.discriminatedUnion("type", [
   z.object({ ...envelope, type: z.literal("strategy"), t, label: pattern, scores: z.record(z.string(), z.number()), confidence: z.number().finite(), held: z.boolean().optional() }),
   z.object({ ...envelope, type: z.literal("gate"), t, cardId: z.string().min(1), action: z.enum(["reveal", "none"]), reason: z.string().min(1), passed: z.record(z.string(), z.boolean()).optional(), wouldReveal: z.boolean().optional(), inputs: z.record(z.string(), z.unknown()).optional(), thresholds: z.record(z.string(), z.unknown()).optional() }),
   z.object({ ...envelope, type: z.literal("morph"), t, cardId: z.string().min(1), phase: z.enum(["start", "complete", "reverse"]) }),
-  z.object({ ...envelope, type: z.literal("assist"), t, kind: z.enum(["compare", "reassure", "resume"]), reason: z.string().min(1), applied: z.boolean().optional(), ids: z.array(z.string()).optional(), scope: z.string().optional() }),
+  z.object({ ...envelope, type: z.literal("assist"), t, kind: z.enum(["compare", "reassure", "resume", "price_hint", "reading", "filter", "reorder"]), reason: z.string().min(1), applied: z.boolean().optional(), ids: z.array(z.string()).optional(), scope: z.string().optional() }),
   z.object({ ...envelope, type: z.literal("quality"), t, state: quality, prev: quality.optional(), reasons: z.array(z.string()).optional(), metrics: z.record(z.string(), z.number().nullable()).optional() }),
 ]);
 

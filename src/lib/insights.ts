@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from "react";
 import { catalog, getProduct, categoryLabels, type Product } from "@/lib/catalog";
 import { trackUI } from "@/zia/lib/uiEvents.js";
+import { rememberComparison } from "@/lib/decisions";
 
 const byCategory = new Map<string, Product[]>();
 for (const p of catalog) byCategory.set(p.category, [...(byCategory.get(p.category) ?? []), p]);
@@ -96,6 +97,7 @@ export const compare = {
   },
   setAll(next: string[], source: string) {
     load();
+    rememberComparison(next, source);
     trackUI("compare_open", { aoiId: "compare", reason: source, productIds: next });
     set(next.slice(0, MAX));
   },

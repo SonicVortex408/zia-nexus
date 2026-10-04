@@ -37,7 +37,14 @@ Removed (superseded by src/zia): `src/core/*`, `src/hooks/useGazeTracker.ts`, `s
 - Host: `src/lib/searchContext.ts` (submitted query → criteria; "fits your search" checks), `src/lib/interest.ts`
   (gaze-dwell interest profile on this device → suggestions), `GazeComparePopover` (anchored next to the compared cards,
   ringed via `data-gaze-compared`), `ResumeCard` (Abandon → Intervene on tab return / gaze return; `assist` kind `resume`).
-- Gaze-driven UI (popover, suggestions, resume) is adaptive-arm only; the static arm logs `assist` with applied=false.
+- `GazeMicroAssists` (src/components/commerce): price hesitation (1.2 s near a card price → price-vs-category, shipping, returns),
+  reading assist (3 s cumulative in an open details panel → `data-reading`), filter struggle (2.5 s across ≥2 filter groups in
+  10 s with no filter change → one-tap filter from `filterSuggest`). `assist` kinds `price_hint` / `reading` / `filter`, reason `gaze_dwell`.
+- Between-page ordering: `orderByInterest` (src/lib/interest.ts) sorts shop/category grids by looked-at subcategory on page entry
+  (never while on the page); `assist` kind `reorder`, reason `page_entry`; "default order" opt-out.
+- `WhyChangedPanel` + `adaptationLog`: every applied adaptation in plain words (repeats within 10 min collapse).
+- `decisions.ts`: comparison memory → cart "Chosen over X: $50 cheaper · …". Debrief: `attentionSummary` (src/zia/lib/analysis.js).
+- Gaze-driven UI (popover, suggestions, resume, micro-assists, reorder) is adaptive-arm only; the static arm logs `assist` with applied=false.
 
 ## Seams changed (edge accuracy)
 

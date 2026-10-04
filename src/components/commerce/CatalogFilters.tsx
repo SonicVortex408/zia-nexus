@@ -13,7 +13,7 @@ export function FilterSidebar({ value, onChange }: Props) {
   return (
     <aside className="hidden lg:block w-60 shrink-0">
       <div className="sticky top-28 space-y-8">
-        <div>
+        <div data-aoi-type="filter" data-aoi-id="category">
           <h3 className="mb-4 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Categories</h3>
           <nav className="flex flex-col gap-1">
             {categories.map((category) => (
@@ -24,11 +24,11 @@ export function FilterSidebar({ value, onChange }: Props) {
             ))}
           </nav>
         </div>
-        <div>
+        <div data-aoi-type="filter" data-aoi-id="price">
           <h3 className="mb-4 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Price Range</h3>
           <PriceChecks value={value} onChange={onChange} labelClass="hover:text-ink" />
         </div>
-        <div>
+        <div data-aoi-type="filter" data-aoi-id="rating">
           <h3 className="mb-4 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Rating</h3>
           <div className="flex flex-col gap-3">
             {[4, 3, 2].map((rating) => (
@@ -62,7 +62,7 @@ export function PriceChecks({ value, onChange, labelClass = "" }: Props & { labe
 
 export function SortSelect({ value, onChange }: Props) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2" data-aoi-type="filter" data-aoi-id="sort">
       <span className="text-sm text-muted-foreground">Sort by:</span>
       <select value={value.sort} onChange={(e) => { trackUI("sort_change", { sort: e.target.value }); onChange({ ...value, sort: e.target.value }); }} aria-label="Sort products" className="rounded-lg border border-border bg-surface-elevated px-3 py-2 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-brand/40">
         {sortOptions.map((o) => <option key={o}>{o}</option>)}

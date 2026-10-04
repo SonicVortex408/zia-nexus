@@ -38,7 +38,7 @@ quality monitor (lib/quality): sample rate · jitter · off-screen · frame lumi
 | lib/studyMode.js | counterbalanced arm assignment |
 | lib/corpus.js, replay.js | export, summaries, labelled gate rows, deterministic replay |
 | lib/quality.js, hooks/useSignalQuality.js | live tracking quality (face lost, low light, jitter, off-screen) with hysteresis; pauses adaptation |
-| lib/analysis.js | A/B comparison: per-participant task time / success / errors / SUS, Welch t, Mann–Whitney U, Cohen's d, Fisher exact, CSV |
+| lib/analysis.js | A/B comparison: per-participant task time / success / errors / SUS, Welch t, Mann–Whitney U, Cohen's d, Fisher exact, CSV; `attentionSummary` (per-product gaze time for the debrief) |
 | components/gaze/GazeTrailOverlay.jsx | `?debug=1` visual debugger: raw vs smoothed trail, AOI outline, numbered scanpath, intent/strategy/quality strip |
 
 ## Card contract (Lovable markup ⇄ logic)

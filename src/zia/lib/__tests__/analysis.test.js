@@ -97,3 +97,23 @@ describe("analyzeStudy", () => {
     expect(gateRowsToCSV([{ t: 1, cardId: "a", label: "accepted" }])).toBe("t,cardId,intent,stage,fixationMs,cumulativeMs,strategy,strategyConfidence,deltaMin,pWantsDetails,label\n1,a,,,,,,,,,accepted");
   });
 });
+
+import { attentionSummary } from "../analysis.js";
+describe("attentionSummary (debrief)", () => {
+  it("ranks products by gaze dwell and counts adaptations shown", () => {
+    const evs = [
+      { type: "aoi_visit", aoiType: "product-card", aoiId: "a", dwellMs: 3000 },
+      { type: "aoi_visit", aoiType: "product-card", aoiId: "b", dwellMs: 1000 },
+      { type: "aoi_visit", aoiType: "product-card", aoiId: "a", dwellMs: 1000 },
+      { type: "aoi_visit", aoiType: "filter", aoiId: "price", dwellMs: 5000 },
+      { type: "ui", action: "expand", aoiId: "a" },
+      { type: "assist", kind: "compare", applied: true },
+      { type: "assist", kind: "compare", applied: false },
+    ];
+    const s = attentionSummary(evs);
+    expect(s.totalMs).toBe(5000);
+    expect(s.products.map((p) => p.id)).toEqual(["a", "b"]);
+    expect(s.products[0].share).toBeCloseTo(0.8, 6);
+    expect(s.adaptations).toBe(2);
+  });
+});

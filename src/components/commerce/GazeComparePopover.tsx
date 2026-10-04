@@ -4,6 +4,7 @@ import { productImage, type Product } from "@/lib/catalog";
 import { insightsFor, winners } from "@/lib/insights";
 import { fitsSearch, useSearchContext } from "@/lib/searchContext";
 import { suggestFromInterest } from "@/lib/interest";
+import { rememberComparison } from "@/lib/decisions";
 
 const W = 380; // popover width
 const GAP = 12;
@@ -32,6 +33,8 @@ export function GazeComparePopover({ items, reason, onOpenFull, onDismiss }: { i
   const ids = items.map((p) => p.id);
   const w = winners(items);
   const alt = suggestFromInterest({ exclude: ids, n: 1, ctx })[0];
+
+  useEffect(() => { rememberComparison(ids, "gaze"); }, [ids.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // follow the cards through scroll/resize; flip above when there is no room below
   useEffect(() => {

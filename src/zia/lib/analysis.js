@@ -301,3 +301,24 @@ export function gateRowsToCSV(rows) {
   const keys = ["t", "cardId", "intent", "stage", "fixationMs", "cumulativeMs", "strategy", "strategyConfidence", "deltaMin", "pWantsDetails", "label"];
   return csv(keys, rows.map((r) => keys.map((k) => r[k])));
 }
+
+/**
+ * Participant-facing attention summary (debrief): where their gaze actually went, from their own events.
+ * events → { totalMs, products: [{ id, ms, share }], adaptations }
+ */
+export function attentionSummary(events, { top = 8 } = {}) {
+  const per = {};
+  let totalMs = 0;
+  for (const e of events) {
+    if (e.type !== "aoi_visit" || e.aoiType !== "product-card" || !e.aoiId) continue;
+    const ms = Math.max(0, e.dwellMs ?? (e.end ?? 0) - (e.start ?? 0));
+    per[e.aoiId] = (per[e.aoiId] || 0) + ms;
+    totalMs += ms;
+  }
+  const products = Object.entries(per)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, top)
+    .map(([id, ms]) => ({ id, ms: Math.round(ms), share: totalMs ? ms / totalMs : 0 }));
+  const adaptations = events.filter((e) => (e.type === "ui" && e.action === "expand") || (e.type === "assist" && e.applied)).length;
+  return { totalMs: Math.round(totalMs), products, adaptations };
+}
