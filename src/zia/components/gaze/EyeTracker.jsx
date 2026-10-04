@@ -221,6 +221,8 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
         correction: useCorrection ? chosen.kind : null, // 'affine' | 'poly'
         correctionModel: useCorrection ? JSON.parse(JSON.stringify(correction, (k, v) => (typeof v === "number" ? +v.toFixed(5) : v))) : null,
         looErrorPx: chosen.looErrorPx,
+        samplesPerDot: validationPts.current.map((p) => p.samples.length), // 0s = no gaze arrived (camera/face/model problem)
+        noGaze: validationPts.current.every((p) => p.samples.length === 0),
         attempt: attemptRef.current,
       };
       setResult(r);
@@ -329,6 +331,7 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
             </button>
           );
         })}
+        <CameraCheck />
       </div>
     );
 
@@ -343,6 +346,7 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
           className="absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-destructive ring-4 ring-surface/30"
           style={{ left: `${p.xPct}%`, top: `${p.yPct}%` }}
         />
+        <CameraCheck />
       </div>
     );
   }
@@ -352,11 +356,13 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
     return (
       <div data-gaze-ignore className={overlay}>
         <div className="glass-dark max-w-sm rounded-3xl p-8 text-center">
-          <h2 className="mb-2 text-xl font-bold">{result?.accepted ? "Calibration complete" : "Accuracy too low"}</h2>
+          <h2 className="mb-2 text-xl font-bold">{result?.accepted ? "Calibration complete" : result?.noGaze ? "No gaze detected" : "Accuracy too low"}</h2>
           <p className="mb-6 text-sm text-surface/60">
             {result?.accepted
               ? `Average error about ${result.meanErrorPx}px${result.correction && result.rawErrorPx != null ? ` (${result.rawErrorPx}px before automatic correction)` : ""}. You’re ready to continue.`
-              : `Average error ${result?.meanErrorPx ?? "unknown"}px. Try better lighting, sit closer, keep your head still, and recalibrate.`}
+              : result?.noGaze
+                ? "We couldn't see your eyes during the check, so no gaze was measured. Make sure the preview shows “Face found”, face the light, then recalibrate. If the preview stays black, the browser is using the wrong camera or a blocker stopped the face model from loading."
+                : `Average error ${result?.meanErrorPx ?? "unknown"}px. Try better lighting, sit closer, keep your head still, and recalibrate.`}
           </p>
           <div className="flex justify-center gap-3">
             {result?.accepted ? (
@@ -392,6 +398,47 @@ export function EyeTracker({ onCalibrated, onCalibrationResult, showPredictionDo
             : quality === "poor"
             ? "Gaze paused · low tracking quality"
             : `Gaze on · ±${result?.meanErrorPx ?? "?"}px`}
+    </div>
+  );
+}
+
+/**
+ * Live camera + face status during calibration, so "no gaze" is diagnosable on the spot (wrong camera, face not
+ * found, face model blocked). Sits in a gap between calibration dots (10/50/90 %) and validation dots (6/28/50/72/94 %).
+ */
+function CameraCheck() {
+  const canvasRef = useRef(null);
+  const [status, setStatus] = useState({ camera: false, face: false, gaze: false });
+  useEffect(() => {
+    let lastGaze = 0;
+    const off = gazeBus.subscribe(() => (lastGaze = performance.now()));
+    const timer = setInterval(() => {
+      const v = document.getElementById("webgazerVideoFeed");
+      const camera = !!v && v.readyState >= 2 && v.videoWidth > 0;
+      let face = false;
+      try {
+        const mesh = window.webgazer?.getTracker?.()?.getPositions?.();
+        face = Array.isArray(mesh) && mesh.length > 0;
+      } catch { /* tracker not ready */ }
+      const c = canvasRef.current;
+      const g = c?.getContext("2d");
+      if (camera && g) {
+        g.save();
+        g.translate(c.width, 0);
+        g.scale(-1, 1); // mirror, like a selfie view
+        g.drawImage(v, 0, 0, c.width, c.height);
+        g.restore();
+      }
+      setStatus({ camera, face, gaze: performance.now() - lastGaze < 1000 });
+    }, 150);
+    return () => { off(); clearInterval(timer); };
+  }, []);
+  const ok = status.camera && status.face;
+  const label = !status.camera ? "No camera image" : !status.face ? "Face not found — face the light, centre yourself" : status.gaze ? "Face found · gaze OK" : "Face found";
+  return (
+    <div className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5" style={{ left: "39%", top: "83%" }} aria-live="polite">
+      <canvas ref={canvasRef} width={144} height={108} className={`rounded-xl bg-black ring-2 ${ok ? "ring-success" : "ring-destructive"}`} />
+      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${ok ? "bg-success/20 text-success" : "bg-destructive/20 text-destructive"}`}>{label}</span>
     </div>
   );
 }
