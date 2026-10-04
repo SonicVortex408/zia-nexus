@@ -113,3 +113,9 @@ Removed (superseded by src/zia): `src/core/*`, `src/hooks/useGazeTracker.ts`, `s
 - Accessibility settings (`lib/a11yPrefs.ts`, applied by `A11yPrefs`) work on every page for both roles. "Turn off
   adaptive UI" makes the session behave as static and logs `adaptive_opt_out`; analysis sets that participant aside.
 - Consent is versioned (`CONSENT_VERSION` in lib/study.ts). An older agreement must be renewed before the camera starts.
+
+## Researcher dashboard (/admin)
+Computed in the browser from this machine's recordings plus imported NDJSON exports (`analyzeStudy`): stat tiles per
+arm (participants, median total time, success, SUS, calibration error), per-task time and success charts, adaptation
+activity (applied in adaptive vs counterfactual in static), sortable participant table, statistical tests, exports,
+and lab-machine reset. The server only reports how many accounts signed up (profiles.study_group is not the arm).
