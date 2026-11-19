@@ -16,6 +16,15 @@ export function StudyTaskDock() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [study, setStudy] = useState<StudySession>({});
   const [userToggled, setUserToggled] = useState<boolean | null>(null);
+  // phones: the open checklist would cover most of the screen, so it starts collapsed
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const on = () => setNarrow(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
   useEffect(() => {
     const sync = () => setStudy(readStudy());
     sync();
@@ -29,7 +38,7 @@ export function StudyTaskDock() {
 
   // cart/checkout: start collapsed so the order summary (and its hesitation help) stays visible
   const isCheckoutFlow = /^\/(cart|checkout)$/.test(pathname);
-  const isCollapsed = userToggled ?? isCheckoutFlow;
+  const isCollapsed = userToggled ?? (isCheckoutFlow || narrow);
   const active = activeTaskId(tasks);
   const done = studyTasks.filter((t) => tasks[t.id]?.finishedAt).length;
   const allDone = done === studyTasks.length;
@@ -43,12 +52,15 @@ export function StudyTaskDock() {
     <aside
       data-gaze-ignore
       aria-label="Study tasks"
-      className="fixed bottom-4 right-4 z-40 w-[min(20rem,calc(100vw-2rem))] rounded-2xl bg-surface-elevated/95 text-ink shadow-lg ring-1 ring-border backdrop-blur"
+      className={`fixed right-4 z-40 rounded-2xl bg-surface-elevated/95 text-ink shadow-lg ring-1 ring-border backdrop-blur ${
+        // phones: collapsed it is a small pill beside the gaze chip; opened it sits above the chip
+        isCollapsed ? "bottom-4 w-auto sm:w-[min(20rem,calc(100vw-2rem))]" : "bottom-[3.25rem] w-[calc(100vw-2rem)] sm:bottom-4 sm:w-[min(20rem,calc(100vw-2rem))]"
+      }`}
     >
-      <button type="button" onClick={toggle} aria-expanded={!isCollapsed} className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left">
+      <button type="button" onClick={toggle} aria-expanded={!isCollapsed} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left sm:px-4 sm:py-3">
         <span className="flex items-center gap-2 text-sm font-semibold">
           <ClipboardList aria-hidden className="h-4 w-4 text-brand" />
-          Study tasks
+          <span className={isCollapsed ? "max-sm:sr-only" : undefined}>Study tasks</span>
           <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-ink-muted">{done}/{studyTasks.length}</span>
         </span>
         {isCollapsed ? <ChevronUp aria-hidden className="h-4 w-4" /> : <ChevronDown aria-hidden className="h-4 w-4" />}

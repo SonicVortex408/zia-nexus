@@ -485,10 +485,18 @@ function CameraCheck() {
     }, 150);
     return () => { off(); clearInterval(timer); };
   }, []);
+  // Portrait phones: the landscape gap (39 %, 83 %) lands on the bottom-centre dot, so use the gap between the
+  // 28 % and 50 % rows instead (clear of every calibration and validation dot at phone sizes).
+  const [portrait, setPortrait] = useState(() => typeof window !== "undefined" && window.innerHeight > window.innerWidth);
+  useEffect(() => {
+    const on = () => setPortrait(window.innerHeight > window.innerWidth);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
   const ok = status.camera && status.face;
   const label = !status.camera ? "No camera image" : !status.face ? "Face not found — face the light, centre yourself" : status.gaze ? "Face found · gaze OK" : "Face found";
   return (
-    <div className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5" style={{ left: "39%", top: "83%" }} aria-live="polite">
+    <div className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5" style={portrait ? { left: "50%", top: "39%" } : { left: "39%", top: "83%" }} aria-live="polite">
       <canvas ref={canvasRef} width={144} height={108} className={`rounded-xl bg-black ring-2 ${ok ? "ring-success" : "ring-destructive"}`} />
       <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${ok ? "bg-success/20 text-success" : "bg-destructive/20 text-destructive"}`}>{label}</span>
     </div>

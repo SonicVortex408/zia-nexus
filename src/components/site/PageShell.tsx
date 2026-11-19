@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ShoppingBag, User } from "lucide-react";
+import { Crosshair, ShoppingBag, User } from "lucide-react";
 import type { ReactNode } from "react";
 import { categoryNav } from "@/lib/catalog";
 import { cartCount, useStore } from "@/lib/store";
@@ -20,6 +20,7 @@ export function PageShell({ children, eyebrow, title, intro }: { children: React
             ))}
           </div>
           <div className="flex items-center gap-2">
+            <Link to="/calibrate" aria-label="Calibrate gaze" className="inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-sm text-ink-muted ring-1 ring-border hover:text-ink"><Crosshair className="h-4 w-4" /><span className="hidden sm:inline">Calibrate</span></Link>
             <Link to="/account" className="inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-sm text-ink-muted hover:text-ink"><User className="h-4 w-4" /><span className="hidden sm:inline">Account</span></Link>
             <Link to="/cart" aria-label={`Cart with ${count} items`} className="relative inline-flex min-h-10 items-center gap-2 rounded-full bg-ink px-4 text-sm text-primary-foreground">
               <ShoppingBag className="h-4 w-4" /><span className="hidden sm:inline">Cart</span>
@@ -27,12 +28,18 @@ export function PageShell({ children, eyebrow, title, intro }: { children: React
             </Link>
           </div>
         </nav>
+        {/* phones: categories as a scrollable row (the inline links above are desktop-only) */}
+        <div className="flex gap-2 overflow-x-auto border-t border-border px-4 py-2 no-scrollbar lg:hidden">
+          {categoryNav.map((c) => (
+            <Link key={c.slug} to="/category/$slug" params={{ slug: c.slug }} className="whitespace-nowrap rounded-full bg-muted px-3.5 py-1.5 text-xs font-semibold text-muted-foreground" activeProps={{ className: "!bg-ink !text-primary-foreground" }}>{c.label}</Link>
+          ))}
+        </div>
       </header>
-      <main className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6 lg:py-16">
+      <main className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
         {eyebrow && <p className="text-xs font-semibold uppercase tracking-widest text-brand">{eyebrow}</p>}
         <h1 className="mt-2 font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">{title}</h1>
         {intro && <p className="mt-4 max-w-2xl text-ink-muted">{intro}</p>}
-        <div className="mt-10">{children}</div>
+        <div className="mt-6 sm:mt-10">{children}</div>
       </main>
       <footer className="border-t border-border bg-surface-elevated">
         <div className="mx-auto flex max-w-[1400px] flex-wrap gap-x-6 gap-y-2 px-6 py-8 text-sm text-muted-foreground">

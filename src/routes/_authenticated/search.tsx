@@ -42,7 +42,7 @@ function SearchPage() {
             <SortSelect value={filters} onChange={setFilters} />
           </div>
           {items.length ? (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-3 2xl:grid-cols-4">
               {items.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
             </div>
           ) : (

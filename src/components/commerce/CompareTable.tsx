@@ -16,16 +16,17 @@ export function CompareTable({ products, highlightId, onNavigate }: { products: 
   if (!products.length) return null;
   const w = winners(products);
   const specs = sharedSpecKeys(products);
-  const cols = `minmax(7rem,9rem) repeat(${products.length}, minmax(9rem,1fr))`;
+  // narrow label column so two products fit side by side on a phone; 3–4 scroll sideways with labels pinned
+  const cols = `minmax(4.75rem,9rem) repeat(${products.length}, minmax(7rem,1fr))`;
   const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-    <div className="grid items-center gap-3 border-t border-border py-2.5 text-sm" style={{ gridTemplateColumns: cols }}>
-      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</span>
+    <div className="grid items-center gap-2 border-t border-border py-2.5 text-xs sm:gap-3 sm:text-sm" style={{ gridTemplateColumns: cols }}>
+      <span className="sticky left-0 z-10 bg-background text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-xs">{label}</span>
       {children}
     </div>
   );
   return (
     <div className="overflow-x-auto" data-gaze-ignore>
-      <div className="min-w-[30rem]">
+      <div style={{ minWidth: `${4.75 + products.length * 7.75}rem` }}>
         <div className="grid gap-3 pb-3" style={{ gridTemplateColumns: cols }}>
           <span />
           {products.map((p) => (

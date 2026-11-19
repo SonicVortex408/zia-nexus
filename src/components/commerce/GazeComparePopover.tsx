@@ -31,7 +31,8 @@ export function GazeComparePopover({ items, reason, onOpenFull, onDismiss }: { i
   const [h, setH] = useState(220);
   const ctx = useSearchContext();
   const ids = items.map((p) => p.id);
-  const W = widthFor(items.length);
+  // never wider than the screen (phones): 12 px margin on each side
+  const W = Math.min(widthFor(items.length), typeof window === "undefined" ? Infinity : window.innerWidth - 24);
   const w = winners(items);
   const alt = suggestFromInterest({ exclude: ids, n: 1, ctx })[0];
 

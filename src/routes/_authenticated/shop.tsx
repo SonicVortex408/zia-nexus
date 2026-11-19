@@ -68,17 +68,18 @@ function MarketplaceHome() {
   return (
     <div className="min-h-screen bg-surface text-foreground">
       {/* Utility bar */}
-      <div className="hidden sm:block border-b border-border bg-surface-elevated">
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between px-6 py-2 text-[11px] font-medium tracking-wide text-muted-foreground">
-          <div className="flex items-center gap-6">
+      {/* Utility bar: on phones only the account/study controls, scrollable sideways (links move to the menu) */}
+      <div className="border-b border-border bg-surface-elevated">
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 overflow-x-auto px-4 py-2 text-[11px] font-medium tracking-wide text-muted-foreground no-scrollbar sm:px-6">
+          <div className="hidden items-center gap-6 md:flex">
             <Link to="/stores" className="hover:text-foreground transition-colors">Store locator</Link>
             <Link to="/help" className="hover:text-foreground transition-colors">Help</Link>
             <Link to="/track-order" className="hover:text-foreground transition-colors">Track order</Link>
             <Link to="/consent" className="hover:text-foreground transition-colors">Join the study</Link>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2 md:ml-auto">
             <AccountBar />
-            <Button asChild variant="outline" size="sm" className="h-7 rounded-full px-3 text-[11px] shadow-none">
+            <Button asChild variant="outline" size="sm" className="hidden h-7 rounded-full px-3 text-[11px] shadow-none sm:inline-flex">
               <Link to="/auth">Join</Link>
             </Button>
             <Button asChild size="sm" className="h-7 rounded-full px-3 text-[11px] shadow-none">
@@ -114,6 +115,9 @@ function MarketplaceHome() {
               <Link to="/account" aria-label="Account"><User className="h-5 w-5" />
               <span className="hidden xl:inline">Account</span></Link>
             </Button>
+            <Button asChild variant="outline" size="icon" className="rounded-full shadow-none sm:hidden">
+              <Link to={hasConsent ? "/calibrate" : "/consent"} aria-label="Calibrate gaze"><Crosshair className="h-4 w-4" /></Link>
+            </Button>
             <Button asChild className="relative flex rounded-full bg-ink px-4 text-primary-foreground hover:bg-ink/85">
               <Link to="/cart" aria-label={`Cart with ${cartCount} items`}>
               <ShoppingBag className="h-4 w-4" />
@@ -144,6 +148,14 @@ function MarketplaceHome() {
               <Link to="/category/$slug" params={{ slug: "wearables" }} className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">Wearables</Link>
               <Link to="/category/$slug" params={{ slug: "workspace" }} className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">Workspace</Link>
               <Link to="/category/$slug" params={{ slug: "accessories" }} className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">Accessories</Link>
+            </div>
+            <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4 text-sm font-medium text-ink-muted md:hidden">
+              <Link to="/account" className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">Account</Link>
+              <Link to={hasConsent ? "/calibrate" : "/consent"} className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">Calibrate gaze</Link>
+              <Link to="/consent" className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">Join the study</Link>
+              <Link to="/track-order" className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">Track order</Link>
+              <Link to="/stores" className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">Store locator</Link>
+              <Link to="/help" className="rounded-lg px-3 py-2 hover:bg-muted hover:text-ink">Help</Link>
             </div>
             <div className="mt-4 sm:hidden">
               <div className="relative">
@@ -259,7 +271,7 @@ function MarketplaceHome() {
                 <SortSelect value={filters} onChange={setFilters} />
               </div>
 
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-3 2xl:grid-cols-4">
                 {visibleProducts.map((product, index) => (
                   <ProductCard key={product.id} product={product} index={index} />
                 ))}

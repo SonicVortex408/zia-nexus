@@ -50,7 +50,7 @@ export function CompareTray() {
 
   return (
     <>
-      <div data-gaze-ignore className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex flex-col items-center gap-2 px-4">
+      <div data-gaze-ignore className="pointer-events-none fixed inset-x-0 bottom-[3.75rem] z-40 flex flex-col items-center gap-2 px-4 sm:bottom-4">
         {list.length > 0 && (
           <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-ink py-1.5 pl-2 pr-1.5 text-primary-foreground shadow-lg">
             {list.map((p) => (
@@ -72,7 +72,7 @@ export function CompareTray() {
         </div>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent data-gaze-ignore className={list.length > 3 ? "max-w-5xl" : "max-w-3xl"}>
+        <DialogContent data-gaze-ignore className={`max-h-[90dvh] w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl p-4 sm:p-6 ${list.length > 3 ? "max-w-5xl" : "max-w-3xl"}`}>
           <DialogHeader>
             <DialogTitle>Compare side by side</DialogTitle>
             <DialogDescription>Price, ratings and specs from the catalog, with the best figure in each row marked.</DialogDescription>
