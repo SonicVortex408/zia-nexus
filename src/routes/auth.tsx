@@ -2,6 +2,14 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Eye } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  NATIVE_AUTH_CALLBACK,
+  closeInAppBrowser,
+  isNativeApp,
+  onNativeAuthCallback,
+  openInAppBrowser,
+  parseAuthCallback,
+} from "@/lib/nativeApp";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -29,13 +37,46 @@ function AuthPage() {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
       if (session) navigate({ to: "/shop", replace: true });
     });
-    return () => sub.subscription.unsubscribe();
+    // Android app: Google returns through the deep link; finish the sign-in inside the app.
+    const offNative = onNativeAuthCallback(async (url) => {
+      await closeInAppBrowser();
+      const cb = parseAuthCallback(url);
+      const { error } = cb.code
+        ? await supabase.auth.exchangeCodeForSession(cb.code)
+        : cb.accessToken && cb.refreshToken
+          ? await supabase.auth.setSession({
+              access_token: cb.accessToken,
+              refresh_token: cb.refreshToken,
+            })
+          : { error: new Error(cb.error ?? "missing tokens") };
+      if (error) {
+        setError("Google sign-in didn't complete. Please try again.");
+        setLoading(false);
+      }
+    });
+    return () => {
+      sub.subscription.unsubscribe();
+      offNative();
+    };
   }, [navigate]);
 
   async function handleGoogle() {
     setError(null);
     setLoading(true);
     // Supabase redirects to Google and back to /auth; the session listener above then forwards to /shop.
+    if (isNativeApp()) {
+      // Google blocks sign-in inside app WebViews: open it in a browser tab that returns via the app's deep link.
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: NATIVE_AUTH_CALLBACK, skipBrowserRedirect: true },
+      });
+      if (data?.url) await openInAppBrowser(data.url);
+      else if (error) {
+        setError("Google sign-in didn't complete. Please try again.");
+        setLoading(false);
+      }
+      return;
+    }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/auth` },

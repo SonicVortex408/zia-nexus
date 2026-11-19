@@ -1,0 +1,19 @@
+{
+  "name": "zia-nexus-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Android app shell (Capacitor) for the ZIA Nexus web app",
+  "scripts": {
+    "sync": "cap sync android",
+    "build:apk": "cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/browser": "8.0.5",
+    "@capacitor/core": "8.6.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2"
+  }
+}

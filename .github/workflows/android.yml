@@ -1,0 +1,67 @@
+# Builds the ZIA Nexus Android app (mobile/, Capacitor) and publishes the APK.
+# The app loads https://zia-nexus.vercel.app, so web changes reach it without a rebuild;
+# rebuild only when the app shell in mobile/ changes.
+name: Android APK
+
+on:
+  push:
+    branches: [main, claude/fervent-lamport-bm5cqf]
+    paths: ["mobile/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Install Capacitor
+        run: npm ci
+
+      - name: Sync Android project
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/ZIA-Nexus.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZIA-Nexus-apk
+          path: ZIA-Nexus.apk
+
+      - name: Publish to the "android-latest" release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create android-latest ZIA-Nexus.apk \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "ZIA Nexus Android (latest build)" \
+            --notes "Debug build of the ZIA Nexus Android app from ${GITHUB_SHA::7}. Install on Android 7.0+ (allow installs from unknown sources)."

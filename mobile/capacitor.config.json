@@ -1,0 +1,13 @@
+{
+  "appId": "in.ac.xavier.zianexus",
+  "appName": "ZIA Nexus",
+  "webDir": "www",
+  "server": {
+    "url": "https://zia-nexus.vercel.app",
+    "androidScheme": "https",
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
