@@ -9,15 +9,12 @@ Because the app loads the live site, web changes reach the app without a new APK
 Download `ZIA-Nexus.apk` from the **android-latest** release on GitHub, open it on the phone and
 allow installs from this source when Android asks. Requires Android 7.0 or newer.
 
-## One-time Supabase setting (Google sign-in)
+## Google sign-in
 
-Google blocks sign-in inside app WebViews, so the app opens Google in a browser tab and returns
-through the deep link `in.ac.xavier.zianexus://auth-callback`. Add it in Supabase →
-Authentication → URL Configuration → **Redirect URLs**:
-
-```
-in.ac.xavier.zianexus://auth-callback
-```
+Google blocks sign-in inside app WebViews, so the app opens Google in a browser tab. Supabase returns
+to `https://zia-nexus.vercel.app/app-callback` (always allowed, because it is on the Site URL's host),
+and that page hands the session to the app through the deep link `in.ac.xavier.zianexus://auth-callback`.
+The Supabase **Site URL** must be `https://zia-nexus.vercel.app`.
 
 ## Build
 

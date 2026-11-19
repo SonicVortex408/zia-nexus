@@ -3,8 +3,8 @@
  * `window.Capacitor`; in a normal browser none of this exists and every helper is a no-op.
  *
  * Google refuses sign-in inside embedded WebViews, so in the app the OAuth page opens in a browser tab
- * (Custom Tab) and returns through the deep link below, which the app hands back to the page.
- * The deep link must be listed under Supabase → Authentication → URL Configuration → Redirect URLs.
+ * (Custom Tab). Supabase returns to /app-callback on the site, which forwards the session to the app
+ * through the deep link below; the app then finishes the sign-in on /auth.
  */
 export const NATIVE_AUTH_CALLBACK = "in.ac.xavier.zianexus://auth-callback";
 

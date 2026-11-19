@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Eye } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  NATIVE_AUTH_CALLBACK,
   closeInAppBrowser,
   isNativeApp,
   onNativeAuthCallback,
@@ -65,10 +64,11 @@ function AuthPage() {
     setLoading(true);
     // Supabase redirects to Google and back to /auth; the session listener above then forwards to /shop.
     if (isNativeApp()) {
-      // Google blocks sign-in inside app WebViews: open it in a browser tab that returns via the app's deep link.
+      // Google blocks sign-in inside app WebViews: open it in a browser tab. Supabase returns to /app-callback
+      // on this site (always allowed), which hands the session to the app through its deep link.
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: NATIVE_AUTH_CALLBACK, skipBrowserRedirect: true },
+        options: { redirectTo: `${window.location.origin}/app-callback`, skipBrowserRedirect: true },
       });
       if (data?.url) await openInAppBrowser(data.url);
       else if (error) {
